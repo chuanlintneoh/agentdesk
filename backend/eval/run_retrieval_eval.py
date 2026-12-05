@@ -1,0 +1,92 @@
+"""Score retrieval on the golden sets.  Run from backend/:  python eval/run_retrieval_eval.py baseline"""
+import csv
+import html
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+import chromadb
+from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2, DefaultEmbeddingFunction
+
+from golden import BACKEND, load_golden
+from metrics import hit_at_k, ndcg_at_k, percentile, recall_at_k, reciprocal_rank
+
+CORPORA = {  # name: (chroma folder, collection, golden file)
+    "movies": ("data/agentdesk_chroma", "movie_screenplays", "movies/golden.jsonl"),
+    "aapl": ("data/corporateAAPL_chroma", "aapl_10k", "aapl/golden.jsonl"),
+}
+TOP = 10
+RESULTS = BACKEND / "eval/results.csv"
+
+
+def clean(text: str) -> str:
+    """Same treatment for passages and chunks: decode &#8217; etc. and collapse whitespace."""
+    return " ".join(html.unescape(text).split())
+
+
+def evaluate(corpus: str, config: str) -> list[dict]:
+    folder, name, golden_file = CORPORA[corpus]
+    # Same model as DefaultEmbeddingFunction (which built these stores), but loaded once: the default
+    # reloads it on every call, which would time model loading instead of embedding.
+    embed = ONNXMiniLM_L6_V2()
+    collection = chromadb.PersistentClient(path=str(BACKEND / folder)).get_collection(
+        name, embedding_function=DefaultEmbeddingFunction())
+    stored = collection.get(include=["documents"])
+    chunks = {i: clean(d) for i, d in zip(stored["ids"], stored["documents"])}
+    rows = [r for r in load_golden(BACKEND / "eval" / golden_file) if r["gold_answer_span"]]  # skip unanswerable
+
+    collection.query(query_embeddings=embed(["warm-up"]), n_results=1)  # not timed: loads model and index
+    for row in rows:
+        span = clean(row["gold_answer_span"])
+        relevant = {i for i, text in chunks.items() if span in text}
+        start = time.perf_counter()
+        vector = embed([row["question"]])
+        middle = time.perf_counter()
+        found = collection.query(query_embeddings=vector, n_results=TOP)["ids"][0]
+        end = time.perf_counter()
+        row["total"] = len(relevant)
+        row["ranks"] = [rank for rank, i in enumerate(found, 1) if i in relevant]
+        row["embed_ms"], row["search_ms"] = (middle - start) * 1000, (end - middle) * 1000
+
+    groups = {"all": rows, "dev": [r for r in rows if r["split"] == "dev"],
+              "holdout": [r for r in rows if r["split"] == "holdout"]}
+    if corpus == "movies":  # same passages asked with and without the film title
+        paired = {r["paired_with"] for r in rows if r.get("paired_with")}
+        groups["pair_with_title"] = [r for r in rows if r["id"] in paired]
+        groups["pair_no_title"] = [r for r in rows if r.get("paired_with")]
+    return [summarise(config, corpus, group, members) for group, members in groups.items()]
+
+
+def summarise(config: str, corpus: str, group: str, rows: list[dict]) -> dict:
+    scored = [r for r in rows if r["total"]]  # a passage no chunk holds is counted separately
+
+    def mean(fn):  # rows with no holding chunk score 0
+        return round(sum(fn(r) for r in scored) / len(rows), 3)
+
+    out = {"date": date.today().isoformat(), "config": config, "corpus": corpus, "group": group,
+           "questions": len(rows), "no_chunk": len(rows) - len(scored)}
+    for k in (1, 3, 5, 10):
+        out[f"hit@{k}"] = mean(lambda r: hit_at_k(r["ranks"], k))
+    out["recall@3"] = mean(lambda r: recall_at_k(r["ranks"], r["total"], 3))
+    out["mrr@10"] = mean(lambda r: reciprocal_rank(r["ranks"], TOP))
+    out["ndcg@10"] = mean(lambda r: ndcg_at_k(r["ranks"], r["total"], TOP))
+    for step in ("embed_ms", "search_ms"):
+        for p in (50, 95):
+            out[f"{step[:-3]}_p{p}_ms"] = round(percentile([r[step] for r in rows], p), 1)
+    return out
+
+
+if __name__ == "__main__":
+    config = sys.argv[1] if len(sys.argv) > 1 else "baseline"
+    table = [line for corpus in CORPORA for line in evaluate(corpus, config)]
+    new_file = not RESULTS.exists()
+    with open(RESULTS, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=table[0].keys())
+        if new_file:
+            writer.writeheader()
+        writer.writerows(table)
+    shown = [k for k in table[0] if k not in ("date", "config")]
+    print(" | ".join(shown))
+    for line in table:
+        print(" | ".join(str(line[k]) for k in shown))

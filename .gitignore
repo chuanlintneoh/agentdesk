@@ -12,3 +12,6 @@
 **/.env
 **/data/
 docker-compose.override.yaml
+
+# Review sheet contains screenplay excerpts: keep local
+backend/eval/movies/golden_review.md
