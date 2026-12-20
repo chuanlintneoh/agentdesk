@@ -1,4 +1,9 @@
-"""Score retrieval on the golden sets.  Run from backend/:  python eval/run_retrieval_eval.py baseline"""
+"""Score retrieval on the golden sets.  Run from backend/:
+
+    python eval/run_retrieval_eval.py baseline                       # the L03 stores as they are
+    python eval/run_retrieval_eval.py fixed-fix fixed                # collections named <name>__fixed (L04)
+    python eval/run_retrieval_eval.py baseline-archived "" data/archive/L03_baseline   # stores in another folder
+"""
 import csv
 import html
 import sys
@@ -7,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 import chromadb
+import numpy as np
 from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2, DefaultEmbeddingFunction
 
 from golden import BACKEND, load_golden
@@ -18,21 +24,36 @@ CORPORA = {  # name: (chroma folder, collection, golden file)
 }
 TOP = 10
 RESULTS = BACKEND / "eval/results.csv"
+# --exact: rank by comparing the question with every stored vector instead of using the approximate HNSW index,
+# whose graph differs from one build to the next and can move a score by several questions. Latency is still
+# measured on the index. Use it to compare chunking strategies.
+EXACT = "--exact" in sys.argv
 
 
 def clean(text: str) -> str:
-    """Same treatment for passages and chunks: decode &#8217; etc. and collapse whitespace."""
-    return " ".join(html.unescape(text).split())
+    """Same treatment for passages and chunks: decode &#8217; etc. and remove all whitespace.
+
+    Removing it (not just collapsing runs) makes a passage match whether the text has a space, a line
+    break or nothing between two pieces, so the cleaning of the source cannot decide the score.
+    """
+    return "".join(html.unescape(text).split())
 
 
-def evaluate(corpus: str, config: str) -> list[dict]:
+def evaluate(corpus: str, config: str, strategy: str = "", root: str = "data") -> list[dict]:
     folder, name, golden_file = CORPORA[corpus]
+    folder = str(Path(root) / Path(folder).name)
+    if strategy:
+        name = f"{name}__{strategy}"
+    client = chromadb.PersistentClient(path=str(BACKEND / folder))
+    if name not in [c.name for c in client.list_collections()]:   # some strategies exist for one corpus only
+        print(f"skip {corpus}: no collection {name} in {folder}")
+        return []
     # Same model as DefaultEmbeddingFunction (which built these stores), but loaded once: the default
     # reloads it on every call, which would time model loading instead of embedding.
     embed = ONNXMiniLM_L6_V2()
-    collection = chromadb.PersistentClient(path=str(BACKEND / folder)).get_collection(
-        name, embedding_function=DefaultEmbeddingFunction())
-    stored = collection.get(include=["documents"])
+    collection = client.get_collection(name, embedding_function=DefaultEmbeddingFunction())
+    stored = collection.get(include=["documents", "embeddings"] if EXACT else ["documents"])
+    matrix = np.array(stored["embeddings"], dtype=np.float32) if EXACT else None
     chunks = {i: clean(d) for i, d in zip(stored["ids"], stored["documents"])}
     rows = [r for r in load_golden(BACKEND / "eval" / golden_file) if r["gold_answer_span"]]  # skip unanswerable
 
@@ -45,6 +66,9 @@ def evaluate(corpus: str, config: str) -> list[dict]:
         middle = time.perf_counter()
         found = collection.query(query_embeddings=vector, n_results=TOP)["ids"][0]
         end = time.perf_counter()
+        if EXACT:   # same distance as the collections use (squared L2)
+            distance = ((matrix - np.array(vector[0], dtype=np.float32)) ** 2).sum(axis=1)
+            found = [stored["ids"][n] for n in np.argsort(distance, kind="stable")[:TOP]]
         row["total"] = len(relevant)
         row["ranks"] = [rank for rank, i in enumerate(found, 1) if i in relevant]
         row["embed_ms"], row["search_ms"] = (middle - start) * 1000, (end - middle) * 1000
@@ -78,8 +102,13 @@ def summarise(config: str, corpus: str, group: str, rows: list[dict]) -> dict:
 
 
 if __name__ == "__main__":
-    config = sys.argv[1] if len(sys.argv) > 1 else "baseline"
-    table = [line for corpus in CORPORA for line in evaluate(corpus, config)]
+    args = [a for a in sys.argv[1:] if a != "--exact"]
+    config = args[0] if args else "baseline"
+    strategy = args[1] if len(args) > 1 else ""
+    root = args[2] if len(args) > 2 else "data"
+    table = [line for corpus in CORPORA for line in evaluate(corpus, config, strategy, root)]
+    if not table:
+        sys.exit("nothing evaluated")
     new_file = not RESULTS.exists()
     with open(RESULTS, "a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=table[0].keys())

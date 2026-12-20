@@ -59,7 +59,7 @@ def query(col, question, n, source_filter):
     tok, max_len = get_tokenizer()
     kwargs = {"query_texts": [question], "n_results": n, "include": ["documents", "metadatas", "distances"]}
     if source_filter:
-        kwargs["where"] = {"source": {"$contains": source_filter}}  # same filter as tools.py
+        kwargs["where"] = {"source": {"$contains": source_filter}}  # the filter tools.py had before L04
     res = col.query(**kwargs)
     print(f"Q: {question}")
     ids = res["ids"][0]
@@ -80,7 +80,7 @@ def main():
     ap.add_argument("question", nargs="*")
     ap.add_argument("-c", "--collection")
     ap.add_argument("-n", type=int, default=10)
-    ap.add_argument("--filter", help="source substring, same as source_filter in the tool")
+    ap.add_argument("--filter", help="source substring, as the tool's old source_filter")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--stats", action="store_true")
     a = ap.parse_args()
