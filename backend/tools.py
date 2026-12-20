@@ -122,11 +122,38 @@ def list_vector_collections() -> str:
         debug_print(f"Failed to list vector collections: {str(e)}")
         return f"Error listing vector collections: {str(e)}"
 
+def _has_titles(collection) -> bool:
+    """Only collections built in L04 carry a clean `title` on each chunk."""
+    first = collection.get(limit=1, include=["metadatas"])["metadatas"]
+    return bool(first) and "title" in (first[0] or {})
+
+@mcp.tool
+def list_titles(collection_name: str, contains: str = "") -> str:
+    """
+    Lists the document titles in a vector collection, to get the exact title for retrieve_text_context.
+
+    Parameters:
+    - collection_name: The exact name of the collection.
+    - contains: Optional word to narrow the list (case-insensitive).
+    """
+    debug_print(f"[MCP Execution] List titles triggered: {collection_name} '{contains}'")
+    try:
+        collection = chroma_client.get_collection(name=collection_name.strip())
+    except Exception:
+        return f"Error: The vector collection '{collection_name}' does not exist. Use list_vector_collections to see valid options."
+    if not _has_titles(collection):
+        return f"Collection '{collection_name}' has no titles, so it cannot be filtered by title. Search it without one."
+    metadatas = collection.get(include=["metadatas"])["metadatas"]
+    titles = sorted({m["title"] for m in metadatas if contains.strip().lower() in m["title"].lower()})
+    if not titles:
+        return f"No title contains '{contains}'. Call list_titles without `contains` to see them all."
+    return "\n".join(titles)
+
 @mcp.tool
 def retrieve_text_context(
     collection_name: str,
     semantic_query: str,
-    source_filter: Optional[str] = None
+    titles: Optional[list[str]] = None
 ) -> str:
     """
     Performs a semantic similarity search inside a specific vector collection.
@@ -134,7 +161,7 @@ def retrieve_text_context(
     Parameters:
     - collection_name: The exact name of the collection to search.
     - semantic_query: The natural language question or context theme to search for.
-    - source_filter: Optional keyword/filename substring to restrict results to specific sources.
+    - titles: Optional exact titles, as returned by list_titles, to search only those documents.
     """
     debug_print(f"[MCP Execution] Retrieve text context triggered: {semantic_query}")
     try:
@@ -150,8 +177,14 @@ def retrieve_text_context(
         return f"Error: The vector collection '{collection_name}' does not exist. Use list_vector_collections to see valid options."
 
     query_kwargs = {"query_texts": [semantic_query], "n_results": 3}
-    if source_filter and source_filter.strip():
-        query_kwargs["where"] = {"source": {"$contains": source_filter.strip()}}
+    if titles:
+        if not _has_titles(collection):
+            return f"Collection '{collection_name}' has no titles, so it cannot be filtered by title. Search again without `titles`."
+        # a title that matches nothing returns no error from Chroma, so check before searching
+        unknown = [t for t in titles if not collection.get(where={"title": t}, limit=1)["ids"]]
+        if unknown:
+            return f"Unknown title(s): {', '.join(unknown)}. Use list_titles to get the exact titles."
+        query_kwargs["where"] = {"title": {"$in": titles}}
     
     # Querying the vector space database
     results = collection.query(**query_kwargs)
@@ -202,6 +235,7 @@ TOOLS_LIST = [
     get_database_blueprint,
     execute_sql_query,
     list_vector_collections,
+    list_titles,
     retrieve_text_context,
     # fetch_external_api_data
 ]
