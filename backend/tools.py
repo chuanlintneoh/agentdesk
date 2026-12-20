@@ -5,6 +5,7 @@ from typing import Optional
 import chromadb
 # import requests
 from dataset import current_profile
+from embedding_config import prefixes
 from helper.debug import debug_print
 
 mcp = FastMCP("AgentDesk")
@@ -28,8 +29,8 @@ if chroma_client:
         collections = chroma_client.list_collections()
         for col in collections[:MAX_WARMUP_COLLECTIONS]:
             col_name = col.name if hasattr(col, "name") else str(col)
-            active_col = chroma_client.get_collection(name=col_name, embedding_function=ef)
-            _ = active_col.query(query_texts=["warmup"], n_results=1)
+            active_col = chroma_client.get_collection(name=col_name, embedding_function=None)
+            _ = active_col.query(query_embeddings=ef(["warmup"]), n_results=1)
         debug_print("Embedding function and vector index warm-up completed successfully.")
     except Exception as e:
         debug_print(f"Failed to complete vector warm-up: {str(e)}")
@@ -115,7 +116,8 @@ def list_vector_collections() -> str:
         if not available_collections:
             return "Available vector collections: None (The vector database is empty)."
             
-        names = [c.name for c in available_collections]
+        chosen = current_profile["collections"]   # a store may also hold experiment versions
+        names = [c.name for c in available_collections if c.name in chosen]
         return f"Available vector collections: {', '.join(names)}"
         
     except Exception as e:
@@ -149,6 +151,19 @@ def list_titles(collection_name: str, contains: str = "") -> str:
         return f"No title contains '{contains}'. Call list_titles without `contains` to see them all."
     return "\n".join(titles)
 
+def _store_mismatch(collection) -> Optional[str]:
+    """An error message if the collection's model or distance metric is not the one this profile expects."""
+    stored = (collection.metadata or {}).get("embedding_model")   # written when the chunks were built
+    expected = current_profile["model_name"]                      # used for questions
+    if stored != expected:
+        return (f"Error: collection '{collection.name}' was built with model '{stored}', "
+                f"but questions use '{expected}'.")
+    space = collection.configuration_json["hnsw"]["space"]        # Chroma records the metric itself
+    if space != current_profile["metric"]:
+        return (f"Error: collection '{collection.name}' uses the '{space}' metric, "
+                f"but this profile expects '{current_profile['metric']}'.")
+    return None
+
 @mcp.tool
 def retrieve_text_context(
     collection_name: str,
@@ -171,12 +186,17 @@ def retrieve_text_context(
         
         collection = chroma_client.get_collection(
             name=collection_name.strip(),
-            embedding_function=ef
+            embedding_function=None      # questions are embedded below, after the model check
         )
     except Exception as e:
         return f"Error: The vector collection '{collection_name}' does not exist. Use list_vector_collections to see valid options."
 
-    query_kwargs = {"query_texts": [semantic_query], "n_results": 3}
+    mismatch = _store_mismatch(collection)
+    if mismatch:
+        debug_print(mismatch)
+        return mismatch
+
+    query_kwargs = {"n_results": 3}
     if titles:
         if not _has_titles(collection):
             return f"Collection '{collection_name}' has no titles, so it cannot be filtered by title. Search again without `titles`."
@@ -187,7 +207,8 @@ def retrieve_text_context(
         query_kwargs["where"] = {"title": {"$in": titles}}
     
     # Querying the vector space database
-    results = collection.query(**query_kwargs)
+    query_prefix = prefixes(current_profile["model_name"])[0]
+    results = collection.query(query_embeddings=ef([query_prefix + semantic_query]), **query_kwargs)
     
     extracted_text = []
     if results and 'documents' in results and results['documents'] and len(results['documents'][0]) > 0:

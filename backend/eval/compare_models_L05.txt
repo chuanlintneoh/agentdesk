@@ -1,0 +1,32 @@
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'sentence-transformers/all-MiniLM-L6-v2'.
+sentence-transformers/all-MiniLM-L6-v2: load 0.4 s, weights in memory 91 MB
+movies: 11130 chunks, 45.0 ms/chunk, dim 384, vectors 17.1 MB
+  l2     all     hit@3 0.605  mrr 0.547  ndcg 0.601  question ms 12.6
+  l2     dev     hit@3 0.619  mrr 0.511  ndcg 0.558  question ms 12.6
+  l2     holdout hit@3 0.591  mrr 0.580  ndcg 0.642  question ms 12.4
+  cosine all     hit@3 0.605  mrr 0.547  ndcg 0.601  question ms 12.6
+  cosine dev     hit@3 0.619  mrr 0.511  ndcg 0.558  question ms 12.6
+  cosine holdout hit@3 0.591  mrr 0.580  ndcg 0.642  question ms 12.4
+aapl: 1207 chunks, 44.8 ms/chunk, dim 384, vectors 1.9 MB
+  l2     all     hit@3 0.667  mrr 0.504  ndcg 0.526  question ms 13.3
+  l2     dev     hit@3 0.636  mrr 0.522  ndcg 0.516  question ms 13.4
+  l2     holdout hit@3 0.700  mrr 0.483  ndcg 0.537  question ms 13.2
+  cosine all     hit@3 0.667  mrr 0.504  ndcg 0.526  question ms 13.3
+  cosine dev     hit@3 0.636  mrr 0.522  ndcg 0.516  question ms 13.4
+  cosine holdout hit@3 0.700  mrr 0.483  ndcg 0.537  question ms 13.2
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/Snowflake/snowflake-arctic-embed-s: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'Snowflake/snowflake-arctic-embed-s'.
+Snowflake/snowflake-arctic-embed-s: load 0.6 s, weights in memory 133 MB
+movies: 11130 chunks, 86.2 ms/chunk, dim 384, vectors 17.1 MB
+  l2     all     hit@3 0.721  mrr 0.641  ndcg 0.674  question ms 33.7
+  l2     dev     hit@3 0.714  mrr 0.626  ndcg 0.660  question ms 34.2
+  l2     holdout hit@3 0.727  mrr 0.655  ndcg 0.688  question ms 32.9
+  cosine all     hit@3 0.721  mrr 0.641  ndcg 0.674  question ms 33.7
+  cosine dev     hit@3 0.714  mrr 0.626  ndcg 0.660  question ms 34.2
+  cosine holdout hit@3 0.727  mrr 0.655  ndcg 0.688  question ms 32.9
+aapl: 1207 chunks, 88.1 ms/chunk, dim 384, vectors 1.9 MB
+  l2     all     hit@3 0.714  mrr 0.586  ndcg 0.609  question ms 24.7
+  l2     dev     hit@3 0.727  mrr 0.605  ndcg 0.583  question ms 25.7
+  l2     holdout hit@3 0.700  mrr 0.564  ndcg 0.637  question ms 23.4
+  cosine all     hit@3 0.714  mrr 0.586  ndcg 0.609  question ms 24.7
+  cosine dev     hit@3 0.727  mrr 0.605  ndcg 0.583  question ms 25.7
+  cosine holdout hit@3 0.700  mrr 0.564  ndcg 0.637  question ms 23.4

@@ -1,18 +1,25 @@
 from typing import Dict, Any
-from chromadb.utils.embedding_functions import DefaultEmbeddingFunction, SentenceTransformerEmbeddingFunction
 import os
+from embedding_config import MODEL_NAME, load_question_model
 from helper.debug import debug_print
 
 DATASET_PROFILES: Dict[str, Dict[str, Any]] = {
     "corporateAAPL": {
         "sql_path": "./data/corporateAAPL_sqlite.db",
-        "chroma_path": "./data/corporateAAPL_chroma",
-        "embedding_fn": DefaultEmbeddingFunction(),
+        "chroma_path": "./data/arctic_s/corporateAAPL_chroma",
+        "collections": ["aapl_10k__recursive_cap"],               # L04 choice; the store also holds the others
+        "embedding_fn": load_question_model(MODEL_NAME),
+        "model_name": MODEL_NAME,
+        "metric": "l2",
     },
     "movies": {
         "sql_path": "./data/movies_sqlite.db",
-        "chroma_path": "./data/movies_chroma",
-        "embedding_fn": SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2", device="cpu"),
+        # L04 choice (fixed size + title), 50 films. The full 605k store without titles is ./data/movies_chroma.
+        "chroma_path": "./data/arctic_s/agentdesk_chroma",
+        "collections": ["movie_screenplays__fixed_title_cap"],
+        "embedding_fn": load_question_model(MODEL_NAME),
+        "model_name": MODEL_NAME,
+        "metric": "l2",
     },
     # locally chunked movies
     # "agentdesk": {

@@ -10,6 +10,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import chromadb
+from embedding_config import prefixes
 from dataset import current_profile  # same profile the agent uses (ACTIVE_DATASET env var)
 
 
@@ -57,7 +58,8 @@ def stats(col, sample=300):
 
 def query(col, question, n, source_filter):
     tok, max_len = get_tokenizer()
-    kwargs = {"query_texts": [question], "n_results": n, "include": ["documents", "metadatas", "distances"]}
+    vector = current_profile["embedding_fn"]([prefixes(current_profile["model_name"])[0] + question])
+    kwargs = {"query_embeddings": vector, "n_results": n, "include": ["documents", "metadatas", "distances"]}
     if source_filter:
         kwargs["where"] = {"source": {"$contains": source_filter}}  # the filter tools.py had before L04
     res = col.query(**kwargs)
@@ -90,8 +92,7 @@ def main():
         return list_collections(client)
     if not a.collection:
         sys.exit("pass -c <collection> (see --list)")
-    ef = current_profile["embedding_fn"]  # query side: exactly what tools.py passes
-    col = client.get_collection(a.collection, embedding_function=ef)
+    col = client.get_collection(a.collection, embedding_function=None)
     if a.stats:
         return stats(col)
     for q in a.question:

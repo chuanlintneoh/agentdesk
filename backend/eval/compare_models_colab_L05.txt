@@ -1,0 +1,60 @@
+sentence-transformers/all-MiniLM-L6-v2 on Colab Tesla T4: load 4.5 s (with download), weights in memory 91 MB
+movies: 11130 chunks, 2.3 ms/chunk, dim 384, vectors 17.1 MB
+  l2     all     hit@3 0.605  mrr 0.547  ndcg 0.601  question ms 5.8
+  l2     dev     hit@3 0.619  mrr 0.511  ndcg 0.558  question ms 5.8
+  l2     holdout hit@3 0.591  mrr 0.580  ndcg 0.642  question ms 5.8
+  cosine all     hit@3 0.605  mrr 0.547  ndcg 0.601  question ms 5.8
+  cosine dev     hit@3 0.619  mrr 0.511  ndcg 0.558  question ms 5.8
+  cosine holdout hit@3 0.591  mrr 0.580  ndcg 0.642  question ms 5.8
+aapl: 1207 chunks, 2.1 ms/chunk, dim 384, vectors 1.9 MB
+  l2     all     hit@3 0.667  mrr 0.504  ndcg 0.526  question ms 5.6
+  l2     dev     hit@3 0.636  mrr 0.522  ndcg 0.516  question ms 5.7
+  l2     holdout hit@3 0.700  mrr 0.483  ndcg 0.537  question ms 5.6
+  cosine all     hit@3 0.667  mrr 0.504  ndcg 0.526  question ms 5.6
+  cosine dev     hit@3 0.636  mrr 0.522  ndcg 0.516  question ms 5.7
+  cosine holdout hit@3 0.700  mrr 0.483  ndcg 0.537  question ms 5.6
+Snowflake/snowflake-arctic-embed-s on Colab Tesla T4: load 6.1 s (with download), weights in memory 133 MB
+movies: 11130 chunks, 3.9 ms/chunk, dim 384, vectors 17.1 MB
+  l2     all     hit@3 0.721  mrr 0.641  ndcg 0.674  question ms 9.7
+  l2     dev     hit@3 0.714  mrr 0.626  ndcg 0.660  question ms 9.6
+  l2     holdout hit@3 0.727  mrr 0.655  ndcg 0.688  question ms 9.7
+  cosine all     hit@3 0.721  mrr 0.641  ndcg 0.674  question ms 9.7
+  cosine dev     hit@3 0.714  mrr 0.626  ndcg 0.660  question ms 9.6
+  cosine holdout hit@3 0.727  mrr 0.655  ndcg 0.688  question ms 9.7
+aapl: 1207 chunks, 4.0 ms/chunk, dim 384, vectors 1.9 MB
+  l2     all     hit@3 0.714  mrr 0.586  ndcg 0.609  question ms 16.9
+  l2     dev     hit@3 0.727  mrr 0.605  ndcg 0.583  question ms 16.9
+  l2     holdout hit@3 0.700  mrr 0.564  ndcg 0.637  question ms 12.6
+  cosine all     hit@3 0.714  mrr 0.586  ndcg 0.609  question ms 16.9
+  cosine dev     hit@3 0.727  mrr 0.605  ndcg 0.583  question ms 16.9
+  cosine holdout hit@3 0.700  mrr 0.564  ndcg 0.637  question ms 12.6
+ibm-granite/granite-embedding-small-english-r2 on Colab Tesla T4: load 5.3 s (with download), weights in memory 95 MB
+movies: 11130 chunks, 12.0 ms/chunk, dim 384, vectors 17.1 MB
+  l2     all     hit@3 0.488  mrr 0.425  ndcg 0.454  question ms 14.6
+  l2     dev     hit@3 0.429  mrr 0.352  ndcg 0.402  question ms 14.5
+  l2     holdout hit@3 0.545  mrr 0.494  ndcg 0.504  question ms 14.6
+  cosine all     hit@3 0.488  mrr 0.422  ndcg 0.452  question ms 14.6
+  cosine dev     hit@3 0.429  mrr 0.351  ndcg 0.401  question ms 14.5
+  cosine holdout hit@3 0.545  mrr 0.490  ndcg 0.500  question ms 14.6
+aapl: 1207 chunks, 8.1 ms/chunk, dim 384, vectors 1.9 MB
+  l2     all     hit@3 0.571  mrr 0.526  ndcg 0.528  question ms 14.6
+  l2     dev     hit@3 0.636  mrr 0.612  ndcg 0.546  question ms 14.2
+  l2     holdout hit@3 0.500  mrr 0.431  ndcg 0.509  question ms 14.7
+  cosine all     hit@3 0.571  mrr 0.526  ndcg 0.528  question ms 14.6
+  cosine dev     hit@3 0.636  mrr 0.612  ndcg 0.544  question ms 14.2
+  cosine holdout hit@3 0.500  mrr 0.431  ndcg 0.509  question ms 14.7
+Snowflake/snowflake-arctic-embed-m-v1.5 on Colab Tesla T4: load 6.8 s (with download), weights in memory 436 MB
+movies: 11130 chunks, 12.5 ms/chunk, dim 768, vectors 34.2 MB
+  l2     all     hit@3 0.721  mrr 0.668  ndcg 0.717  question ms 14.1
+  l2     dev     hit@3 0.667  mrr 0.616  ndcg 0.686  question ms 14.2
+  l2     holdout hit@3 0.773  mrr 0.718  ndcg 0.746  question ms 13.8
+  cosine all     hit@3 0.721  mrr 0.668  ndcg 0.717  question ms 14.1
+  cosine dev     hit@3 0.667  mrr 0.616  ndcg 0.686  question ms 14.2
+  cosine holdout hit@3 0.773  mrr 0.718  ndcg 0.746  question ms 13.8
+aapl: 1207 chunks, 12.7 ms/chunk, dim 768, vectors 3.7 MB
+  l2     all     hit@3 0.857  mrr 0.762  ndcg 0.754  question ms 10.4
+  l2     dev     hit@3 0.909  mrr 0.886  ndcg 0.813  question ms 10.4
+  l2     holdout hit@3 0.800  mrr 0.625  ndcg 0.689  question ms 10.4
+  cosine all     hit@3 0.857  mrr 0.762  ndcg 0.754  question ms 10.4
+  cosine dev     hit@3 0.909  mrr 0.886  ndcg 0.813  question ms 10.4
+  cosine holdout hit@3 0.800  mrr 0.625  ndcg 0.689  question ms 10.4
