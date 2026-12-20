@@ -1,0 +1,4 @@
+sentence-transformers/all-MiniLM-L6-v2: load 0.4 s, 42.0 ms/chunk (100 chunks), question p50 12.0 ms
+Snowflake/snowflake-arctic-embed-s: load 0.4 s, 80.6 ms/chunk (100 chunks), question p50 23.5 ms
+ibm-granite/granite-embedding-small-english-r2: load 0.4 s, 1756.2 ms/chunk (100 chunks), question p50 117.5 ms
+Snowflake/snowflake-arctic-embed-m-v1.5: load 0.7 s, 288.3 ms/chunk (100 chunks), question p50 66.6 ms

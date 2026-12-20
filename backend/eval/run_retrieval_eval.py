@@ -13,9 +13,11 @@ from pathlib import Path
 
 import chromadb
 import numpy as np
-from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2, DefaultEmbeddingFunction
+from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 
 from golden import BACKEND, load_golden
+sys.path.append(str(BACKEND))   # for embedding_config
+from embedding_config import MINILM, load_question_model, prefixes
 from metrics import hit_at_k, ndcg_at_k, percentile, recall_at_k, reciprocal_rank
 
 CORPORA = {  # name: (chroma folder, collection, golden file)
@@ -39,6 +41,15 @@ def clean(text: str) -> str:
     return "".join(html.unescape(text).split())
 
 
+def distances(matrix: np.ndarray, vector: np.ndarray, metric: str) -> np.ndarray:
+    """Chroma's three distances from one question to every chunk. Lower is closer."""
+    if metric == "l2":
+        return ((matrix - vector) ** 2).sum(axis=1)
+    if metric == "cosine":
+        return 1 - matrix @ vector / (np.linalg.norm(matrix, axis=1) * np.linalg.norm(vector))
+    return 1 - matrix @ vector   # ip
+
+
 def evaluate(corpus: str, config: str, strategy: str = "", root: str = "data") -> list[dict]:
     folder, name, golden_file = CORPORA[corpus]
     folder = str(Path(root) / Path(folder).name)
@@ -48,10 +59,13 @@ def evaluate(corpus: str, config: str, strategy: str = "", root: str = "data") -
     if name not in [c.name for c in client.list_collections()]:   # some strategies exist for one corpus only
         print(f"skip {corpus}: no collection {name} in {folder}")
         return []
-    # Same model as DefaultEmbeddingFunction (which built these stores), but loaded once: the default
-    # reloads it on every call, which would time model loading instead of embedding.
-    embed = ONNXMiniLM_L6_V2()
-    collection = client.get_collection(name, embedding_function=DefaultEmbeddingFunction())
+    collection = client.get_collection(name, embedding_function=None)
+    # Questions use the model written on the collection. Unstamped stores (the L03 baseline) are MiniLM.
+    model_name = (collection.metadata or {}).get("embedding_model", MINILM)
+    metric = collection.configuration_json["hnsw"]["space"]
+    query_prefix = prefixes(model_name)[0]
+    # MiniLM is loaded once: DefaultEmbeddingFunction reloads it on every call, which would time model loading.
+    embed = ONNXMiniLM_L6_V2() if model_name == MINILM else load_question_model(model_name)
     stored = collection.get(include=["documents", "embeddings"] if EXACT else ["documents"])
     matrix = np.array(stored["embeddings"], dtype=np.float32) if EXACT else None
     chunks = {i: clean(d) for i, d in zip(stored["ids"], stored["documents"])}
@@ -62,12 +76,12 @@ def evaluate(corpus: str, config: str, strategy: str = "", root: str = "data") -
         span = clean(row["gold_answer_span"])
         relevant = {i for i, text in chunks.items() if span in text}
         start = time.perf_counter()
-        vector = embed([row["question"]])
+        vector = embed([query_prefix + row["question"]])
         middle = time.perf_counter()
         found = collection.query(query_embeddings=vector, n_results=TOP)["ids"][0]
         end = time.perf_counter()
-        if EXACT:   # same distance as the collections use (squared L2)
-            distance = ((matrix - np.array(vector[0], dtype=np.float32)) ** 2).sum(axis=1)
+        if EXACT:   # same distance as the collection uses
+            distance = distances(matrix, np.array(vector[0], dtype=np.float32), metric)
             found = [stored["ids"][n] for n in np.argsort(distance, kind="stable")[:TOP]]
         row["total"] = len(relevant)
         row["ranks"] = [rank for rank, i in enumerate(found, 1) if i in relevant]
