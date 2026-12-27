@@ -11,6 +11,8 @@ DATASET_PROFILES: Dict[str, Dict[str, Any]] = {
         "embedding_fn": load_question_model(MODEL_NAME),
         "model_name": MODEL_NAME,
         "metric": "l2",
+        "max_distance": 0.75,   # L06: if even the closest chunk is farther, answer "not found"
+        "reranker": None,   # L06: reorders 30 candidates; None turns it off
     },
     "movies": {
         "sql_path": "./data/movies_sqlite.db",
@@ -20,6 +22,8 @@ DATASET_PROFILES: Dict[str, Dict[str, Any]] = {
         "embedding_fn": load_question_model(MODEL_NAME),
         "model_name": MODEL_NAME,
         "metric": "l2",
+        "max_distance": 0.81,   # L06: if even the closest chunk is farther, answer "not found"
+        "reranker": "mixedbread-ai/mxbai-rerank-xsmall-v1",   # L06: reorders 30 candidates; None turns it off
     },
     # locally chunked movies
     # "agentdesk": {

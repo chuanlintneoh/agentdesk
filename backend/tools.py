@@ -7,10 +7,14 @@ import chromadb
 from dataset import current_profile
 from embedding_config import prefixes
 from helper.debug import debug_print
+from retrieval import Result
+from retrieval.rerank import load_reranker, rerank
 
 mcp = FastMCP("AgentDesk")
 
 MAX_WARMUP_COLLECTIONS = 5
+TOP_K = 3          # chunks returned to the model
+CANDIDATES = 30    # chunks fetched when the profile has a reranker
 
 def get_chroma_client() -> Optional[chromadb.PersistentClient]:
     try:
@@ -32,6 +36,8 @@ if chroma_client:
             active_col = chroma_client.get_collection(name=col_name, embedding_function=None)
             _ = active_col.query(query_embeddings=ef(["warmup"]), n_results=1)
         debug_print("Embedding function and vector index warm-up completed successfully.")
+        if current_profile.get("reranker"):
+            load_reranker(current_profile["reranker"]).predict([("warmup", "warmup")])
     except Exception as e:
         debug_print(f"Failed to complete vector warm-up: {str(e)}")
 
@@ -196,7 +202,8 @@ def retrieve_text_context(
         debug_print(mismatch)
         return mismatch
 
-    query_kwargs = {"n_results": 3}
+    reranker_name = current_profile.get("reranker")
+    query_kwargs = {"n_results": CANDIDATES if reranker_name else TOP_K}
     if titles:
         if not _has_titles(collection):
             return f"Collection '{collection_name}' has no titles, so it cannot be filtered by title. Search again without `titles`."
@@ -210,18 +217,31 @@ def retrieve_text_context(
     query_prefix = prefixes(current_profile["model_name"])[0]
     results = collection.query(query_embeddings=ef([query_prefix + semantic_query]), **query_kwargs)
     
-    extracted_text = []
-    if results and 'documents' in results and results['documents'] and len(results['documents'][0]) > 0:
-        for idx, text_block in enumerate(results['documents'][0]):
-            # Dynamic metadata extraction for cleaner context mapping
-            metadata = results['metadatas'][0][idx] if 'metadatas' in results and results['metadatas'] else {}
-            source_file = metadata.get("source", "Unknown Asset")
-            chunk_idx = metadata.get("chunk_idx", idx)
+    found = []   # (text, metadata, distance), closest first
+    if results and results.get("documents") and results["documents"][0]:
+        found = [(text_block, metadata or {}, distance) for text_block, metadata, distance
+                 in zip(results["documents"][0], results["metadatas"][0], results["distances"][0])]
+    # The cut-off asks one thing: is anything relevant at all? Only the closest chunk is checked (lower is closer);
+    # an answer can sit much farther down, where the reranker finds it.
+    if found and found[0][2] > current_profile["max_distance"]:
+        found = []
 
-            extracted_text.append(
-                f"--- Context Block {idx+1} [Source: {source_file} | Chunk ID: {chunk_idx}] ---\n"
-                f"{text_block.strip()}\n"
-            )
+    if reranker_name:
+        # the reranker's id is the position in `found`, to get the metadata and distance back
+        candidates = [Result(str(n), text_block, "", distance) for n, (text_block, _, distance) in enumerate(found)]
+        best = rerank(load_reranker(reranker_name), semantic_query, candidates, TOP_K)
+        found = [found[int(r.id)] for r in best]
+
+    extracted_text = []
+    for idx, (text_block, metadata, distance) in enumerate(found):
+        # Dynamic metadata extraction for cleaner context mapping
+        source_file = metadata.get("source", "Unknown Asset")
+        chunk_idx = metadata.get("chunk_idx", idx)
+        extracted_text.append(
+            f"--- Context Block {idx+1} [Source: {source_file} | Chunk ID: {chunk_idx} | Distance: {distance:.2f}] ---\n"
+            f"{text_block.strip()}\n"
+        )
+    if extracted_text:
         return "\n".join(extracted_text)
     return f"Search execution succeeded, but no matching context chunks were found inside '{collection_name}'."
 
