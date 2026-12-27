@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import AsyncMock
+from unittest.mock import patch
 from langchain_core.messages import AIMessage, ToolMessage, HumanMessage
 from agent import compile_state_graph
 
@@ -47,15 +47,7 @@ async def test_distillation_node_logic(monkeypatch):
 
 async def test_graph_compilation():
     # Verify that the graph compiles without errors
-    # We'll mock the internal dependencies of compile_state_graph
-    with patch("agent.MultiServerMCPClient") as mock_mcp:
-        mock_instance = mock_mcp.return_value
-        mock_instance.get_tools = AsyncMock(return_value=[])
-        
-        try:
-            graph = await compile_state_graph()
-            assert graph is not None
-        except Exception as e:
-            pytest.fail(f"Graph compilation failed: {e}")
-
-from unittest.mock import patch
+    # ChatGroq is replaced so that no API key or network call is needed
+    with patch("agent.ChatGroq"):
+        graph = await compile_state_graph()
+    assert graph is not None

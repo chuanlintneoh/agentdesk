@@ -13,7 +13,7 @@ def mock_health_check():
 
 def test_dashboard_initial_state():
     # Test that the app starts with the correct initial state
-    at = AppTest.from_file("app.py")
+    at = AppTest.from_file("../app.py")
     at.run()
     
     assert at.session_state.trace == []
@@ -24,7 +24,7 @@ def test_dashboard_initial_state():
 def test_trace_rendering_grouping():
     # Test that consecutive AI/Tool messages are grouped correctly
     # We'll mock render_steps directly or test via session state
-    at = AppTest.from_file("app.py")
+    at = AppTest.from_file("../app.py")
     at.run()
     
     # Mock a trace with User -> AI -> Tools -> AI
@@ -49,7 +49,7 @@ def test_history_cutoff_isolation():
     with patch("requests.post") as mock_post:
         mock_post.side_effect = Exception("Fast completion")
         
-        at = AppTest.from_file("app.py")
+        at = AppTest.from_file("../app.py")
         at.run()
         
         # Set up a history
@@ -71,7 +71,7 @@ def test_circuit_breaker_on_backend_failure(mock_post):
     mock_response.status_code = 500
     mock_post.return_value.__enter__.return_value = mock_response
     
-    at = AppTest.from_file("app.py")
+    at = AppTest.from_file("../app.py")
     at.run()
     
     # Add a user message to trigger the execution logic
