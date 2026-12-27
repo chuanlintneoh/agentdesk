@@ -51,3 +51,9 @@ async def test_graph_compilation():
     with patch("agent.ChatGroq"):
         graph = await compile_state_graph()
     assert graph is not None
+
+async def test_summary_model_uses_low_reasoning_effort():
+    with patch("agent.ChatGroq") as chat:
+        await compile_state_graph()
+    summary = [c.kwargs for c in chat.call_args_list if c.kwargs["model"] == "openai/gpt-oss-20b"]
+    assert summary and summary[0]["reasoning_effort"] == "low"

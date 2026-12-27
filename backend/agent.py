@@ -49,7 +49,8 @@ async def compile_state_graph() -> CompiledStateGraph:
     # llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0) # deprecate 16/8/2026
     llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
     # llm = ChatGroq(model="qwen/qwen3.6-27b", temperature=0)
-    compressor_llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0)
+    # low effort: by default this model can spend its whole output allowance reasoning and return no summary
+    compressor_llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0, reasoning_effort="low")
 
     llm_with_tools = llm.bind_tools(mcp_tools)
     system_instruction = SystemMessage(
