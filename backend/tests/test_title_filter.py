@@ -11,6 +11,9 @@ def store(tmp_path, monkeypatch):
     ef = DefaultEmbeddingFunction()
     monkeypatch.setattr(tools, "chroma_client", client)
     monkeypatch.setattr(tools, "ef", ef, raising=False)
+    # these tests are about filtering and prefixes, not the distance cut-off or the reranker
+    monkeypatch.setitem(tools.current_profile, "max_distance", float("inf"))
+    monkeypatch.setitem(tools.current_profile, "reranker", None)
     stamp = {"embedding_model": tools.current_profile["model_name"]}
     client.create_collection("films", embedding_function=ef, metadata=stamp).add(
         ids=["a", "b"], documents=["He fries an egg.", "She boils an egg."],

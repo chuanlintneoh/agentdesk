@@ -8,6 +8,15 @@ import asyncio
 from langchain_core.messages import AIMessage, ToolMessage
 from helper.debug import debug_print
 
+def public_error(error: Exception) -> str:
+    """A message safe to show users. Provider errors carry account ids, so the detail stays in the server log."""
+    status = getattr(error, "status_code", None)
+    if status == 413:
+        return "The request is too large for the model. Shorten the question and try again."
+    if status == 429:
+        return "The model's rate limit was reached. Wait a minute and try again."
+    return "The agent failed to run. See the backend log for details."
+
 class QueryRequest(BaseModel):
     prompt: str
 
@@ -58,7 +67,7 @@ def register_agent_routes(api: FastAPI):
             debug_print(f"Internal Graph Error: {str(e)}")
             raise HTTPException(
                 status_code=500,
-                detail=f"An error occured while executing agent: {str(e)}"
+                detail=public_error(e)
             )
 
     @api.post("/api/agent/stream")
@@ -173,6 +182,6 @@ def register_agent_routes(api: FastAPI):
 
             except Exception as e:
                 debug_print(f"Internal Graph Error: {str(e)}")
-                yield f"data: {json.dumps({'role': 'System Error', 'content': f'Runtime breakdown: {str(e)}'})}\n\n"
+                yield f"data: {json.dumps({'role': 'System Error', 'content': public_error(e)})}\n\n"
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
