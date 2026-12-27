@@ -134,7 +134,7 @@ def build(docs: list[dict], base: str, variants: dict, out: str, only: list[str]
             print(f"rebuild {name}: only {count} of {len(ids)} chunks")   # an interrupted run
             client.delete_collection(name)
         collection = client.create_collection(
-            name, embedding_function=embed, configuration={"hnsw": {"space": metric}},
+            name, embedding_function=embed, configuration={"hnsw": {"space": metric, "ef_search": 200}},   # L06: default 100 found 94% of exact top 3, 200 found 99%
             metadata={"embedding_model": model_name})
         t0 = time.time()
         for i in range(0, len(ids), 500):
