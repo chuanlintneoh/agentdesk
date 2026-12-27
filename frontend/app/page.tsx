@@ -99,6 +99,7 @@ export default function AgentWorkbench() {
   const [systemReady, setSystemReady] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -146,6 +147,9 @@ export default function AgentWorkbench() {
     setPrompt(""); // Clear input box
     setTrace([{ role: "User", content: activePrompt }]); // Start trace with user prompt
     stickToBottomRef.current = true;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const response = await fetch(`${fastapiUrl}/api/agent/stream`, {
@@ -154,6 +158,7 @@ export default function AgentWorkbench() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ prompt: activePrompt }),
+        signal: controller.signal,
       });
 
       if (!response.ok) throw new Error("Server communication broken.");
@@ -185,6 +190,7 @@ export default function AgentWorkbench() {
         }
       }
     } catch (err) {
+      if (controller.signal.aborted) return; // cleared by the user
       console.error("Connection failed:", err);
       setTrace((prev) => [
         ...prev,
@@ -194,7 +200,8 @@ export default function AgentWorkbench() {
         },
       ]);
     } finally {
-      setLoading(false);
+      // a newer run owns the spinner now
+      if (abortRef.current === controller) setLoading(false);
     }
   };
 
@@ -283,7 +290,10 @@ export default function AgentWorkbench() {
               <div className="flex gap-2">
                 <Button
                   type="button"
+                  aria-label="Clear"
                   onClick={() => {
+                    abortRef.current?.abort();
+                    setLoading(false);
                     setTrace([]);
                     setPrompt("");
                   }}
@@ -448,7 +458,9 @@ export default function AgentWorkbench() {
                             <div className="space-y-4">
                               {hasContent && (
                                 <div className="markdown-content">
-                                  <Markdown>{step.content as string}</Markdown>
+                                  <Markdown options={{ disableParsingRawHTML: true }}>
+                                    {step.content as string}
+                                  </Markdown>
                                 </div>
                               )}
 

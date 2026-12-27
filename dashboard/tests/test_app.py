@@ -53,7 +53,7 @@ def test_history_cutoff_isolation():
         at.run()
         
         # Set up a history
-        at.session_state.trace = [{"role": "User", "content": "old msg"}]
+        at.session_state.trace = [{"role": "User", "content": "old msg"}, {"role": "AI", "content": "old answer"}]
         
         # Simulate a new prompt being entered
         test_prompt = "Example prompt"
@@ -79,5 +79,18 @@ def test_circuit_breaker_on_backend_failure(mock_post):
     at.run() # This will run the execution logic section
     
     # Verify circuit breaker released the lock and added error message
-    assert at.session_state.is_streaming is False
+    assert not at.chat_input[0].disabled
     assert any(step.get("role") == "System Error" for step in at.session_state.trace)
+
+def test_new_question_replaces_an_unanswered_one():
+    with patch("requests.get") as get, patch("requests.post") as post:
+        get.return_value.ok = True
+        post.return_value.__enter__.return_value.ok = True
+        post.return_value.__enter__.return_value.iter_lines.return_value = []
+        at = AppTest.from_file("../app.py").run()
+        # what an interrupted run leaves behind: a question with no answer
+        at.session_state.trace = [{"role": "User", "content": "stopped"}]
+        at.chat_input[0].set_value("hello").run()
+    assert [c.kwargs["json"]["prompt"] for c in post.call_args_list] == ["hello"]
+    assert at.session_state.trace[-1]["role"] == "System Error"   # the empty reply is reported
+    assert not at.chat_input[0].disabled

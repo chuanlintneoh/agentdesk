@@ -23,11 +23,14 @@ with st.sidebar:
     # Health Check
     @st.fragment(run_every=30)
     def sync_health_status() -> None:
+        was_ready = st.session_state.system_ready
         try:
             response = requests.get(f"{FASTAPI_URL}/health", timeout=2)
             st.session_state.system_ready = response.ok
         except:
             st.session_state.system_ready = False
+        if st.session_state.system_ready != was_ready:
+            st.rerun()
 
         st.markdown(f"**System Status:** `{'🟢 Online' if st.session_state.system_ready else '🔴 Offline'}`")
     sync_health_status()
@@ -50,7 +53,7 @@ def render_steps(trace_list: list, active_elapsed: float | None = None) -> None:
         # Handle standard user messages directly
         if role == "User":
             with st.chat_message("user"):
-                st.markdown(step["content"], unsafe_allow_html=True)
+                st.markdown(step["content"])
             idx += 1
             continue
             
@@ -110,25 +113,23 @@ def render_steps(trace_list: list, active_elapsed: float | None = None) -> None:
                                     
                 # Render the final structural markdown response outside/underneath the thinking block
                 if final_text_content:
-                    st.markdown(final_text_content, unsafe_allow_html=True)
+                    st.markdown(final_text_content)
 
 render_steps(st.session_state.trace)
 
 # Chat Input
+# The input stays open: a new question interrupts the running one and takes its place
 if prompt := st.chat_input("Enter a multi-step analytical command...", disabled=not st.session_state.system_ready):
     # Add user message to trace and clear for execution
     st.session_state.trace.append({"role": "User", "content": prompt})
     st.rerun()
 
 # Execution Logic
-if (st.session_state.trace
-    and st.session_state.trace[-1]["role"] == "User"
-    and not st.session_state.get("is_streaming", False)):
+if st.session_state.trace and st.session_state.trace[-1]["role"] == "User":
 
     user_prompt = st.session_state.trace[-1]["content"]
     stream_container = st.empty()
 
-    st.session_state.is_streaming = True
     history_cutoff = len(st.session_state.trace)
     start_time = time.perf_counter()
 
@@ -165,14 +166,15 @@ if (st.session_state.trace
         if st.session_state.trace and len(st.session_state.trace) > history_cutoff:
             st.session_state.trace[-1]["elapsed_time"] = elapsed
         
+        if len(st.session_state.trace) == history_cutoff:
+            st.session_state.trace.append({"role": "System Error", "content": "The backend returned no answer."})
+
         # Connection finished cleanly. Seal layouts permanently.
-        st.session_state.is_streaming = False
         stream_container.empty()
         st.rerun()
         
     except Exception as e:
         st.error(f"Error connecting to backend: {e}")
         st.session_state.trace.append({"role": "System Error", "content": str(e)})
-        st.session_state.is_streaming = False
         stream_container.empty()
         st.rerun()
