@@ -94,3 +94,22 @@ def test_new_question_replaces_an_unanswered_one():
     assert [c.kwargs["json"]["prompt"] for c in post.call_args_list] == ["hello"]
     assert at.session_state.trace[-1]["role"] == "System Error"   # the empty reply is reported
     assert not at.chat_input[0].disabled
+
+def test_stop_button_ends_the_run():
+    import streamlit as st
+
+    def interrupted_reply():
+        yield b'data: {"role": "AI", "content": "thinking", "tool_calls": [{"name": "t", "args": {}}]}'
+        st.stop()   # leaves the run half done, with the Stop button still on the page
+
+    with patch("requests.get") as get, patch("requests.post") as post:
+        get.return_value.ok = True
+        post.return_value.__enter__.return_value.ok = True
+        post.return_value.__enter__.return_value.iter_lines.side_effect = interrupted_reply
+        at = AppTest.from_file("../app.py").run()
+        at.chat_input[0].set_value("long question").run()
+        next(b for b in at.button if b.label == "Stop").click().run()
+    assert post.call_count == 1   # the stopped question is not sent again
+    assert at.session_state.trace[-1] == {"role": "Stopped"}
+    assert [c.value for c in at.caption][-1] == "Stopped."
+    assert not at.button

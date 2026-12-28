@@ -14,7 +14,7 @@ def public_error(error: Exception) -> str:
     if status == 413:
         return "The request is too large for the model. Shorten the question and try again."
     if status == 429:
-        return "The model's rate limit was reached. Wait a minute and try again."
+        return "The model's rate limit was reached. Try again later."
     return "The agent failed to run. See the backend log for details."
 
 class QueryRequest(BaseModel):
