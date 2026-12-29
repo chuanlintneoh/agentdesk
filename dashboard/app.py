@@ -14,6 +14,18 @@ if "trace" not in st.session_state:
     st.session_state.trace = []
 if "system_ready" not in st.session_state:
     st.session_state.system_ready = True
+if "running" not in st.session_state:
+    st.session_state.running = False
+
+# Streamlit's own Stop leaves the spinner on screen, so hide it and offer the button below instead
+st.html("<style>[data-testid='stStatusWidget'] { display: none; }</style>")
+
+
+def stop_run() -> None:
+    # A click that lands after the answer has arrived has nothing to stop
+    if st.session_state.running:
+        st.session_state.running = False
+        st.session_state.trace.append({"role": "Stopped"})
 
 with st.sidebar:
     st.title("AgentDesk Workbench")
@@ -50,6 +62,11 @@ def render_steps(trace_list: list, active_elapsed: float | None = None) -> None:
             idx += 1
             continue
         
+        if role == "Stopped":
+            st.caption("Stopped.")
+            idx += 1
+            continue
+
         # Handle standard user messages directly
         if role == "User":
             with st.chat_message("user"):
@@ -62,7 +79,7 @@ def render_steps(trace_list: list, active_elapsed: float | None = None) -> None:
         final_text_content = ""
         turn_duration = None
         
-        while idx < len(trace_list) and trace_list[idx].get("role") not in ["User", "System Error"]:
+        while idx < len(trace_list) and trace_list[idx].get("role") not in ["User", "System Error", "Stopped"]:
             current_step = trace_list[idx]
 
             if "elapsed_time" in current_step:
@@ -132,6 +149,9 @@ if st.session_state.trace and st.session_state.trace[-1]["role"] == "User":
 
     history_cutoff = len(st.session_state.trace)
     start_time = time.perf_counter()
+    st.session_state.running = True
+    stop_slot = st.empty()
+    stop_slot.button("Stop", on_click=stop_run)
 
     try:
         with st.spinner("AgentDesk is analyzing and executing tools..."):
@@ -171,9 +191,11 @@ if st.session_state.trace and st.session_state.trace[-1]["role"] == "User":
 
         # Connection finished cleanly. Seal layouts permanently.
         stream_container.empty()
+        st.session_state.running = False
         st.rerun()
         
     except Exception as e:
+        st.session_state.running = False
         st.error(f"Error connecting to backend: {e}")
         st.session_state.trace.append({"role": "System Error", "content": str(e)})
         stream_container.empty()

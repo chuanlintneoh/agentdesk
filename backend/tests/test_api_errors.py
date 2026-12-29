@@ -12,4 +12,4 @@ def test_public_error_hides_provider_detail():
 
 def test_public_error_says_what_to_do():
     assert "too large" in public_error(ProviderError(413))
-    assert "rate limit" in public_error(ProviderError(429))
+    assert "Try again later" in public_error(ProviderError(429))
