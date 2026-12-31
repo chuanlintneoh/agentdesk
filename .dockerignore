@@ -34,3 +34,6 @@ frontend/.next/
 **/.dockerignore
 docker-compose.yaml
 docker-compose.override.yaml
+
+# The launch video and pictures
+docs/

@@ -1,0 +1,59 @@
+/* The parts of a long report, as a short route (report-nav.tsx) */
+
+.parts li {
+  position: relative;
+  padding: 0 0 14px 34px;
+}
+.parts li::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: -10px;
+  left: 7px;
+  width: 4px;
+  background: var(--ink);
+}
+.parts li:last-child::before {
+  display: none;
+}
+.parts li::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+}
+.parts li:has([aria-current])::after {
+  box-shadow:
+    0 0 0 2px var(--page),
+    0 0 0 4px var(--ink);
+}
+.parts a {
+  display: block;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.parts a:hover {
+  text-decoration-thickness: 3px;
+}
+.parts a[aria-current] {
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .parts li::before,
+  .parts li::after {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --page: Canvas;
+    --yellow: Highlight;
+    --quiet: GrayText;
+    --rail: GrayText;
+  }
+}

@@ -1,0 +1,273 @@
+/* The route from top to bottom, for narrow windows (route-list.tsx) */
+
+.line {
+  composes: line from "./route.module.css";
+}
+.dotted {
+  composes: dotted from "./route.module.css";
+}
+.stop {
+  composes: stop from "./route.module.css";
+}
+.marker {
+  composes: marker from "./route.module.css";
+}
+.still {
+  composes: still from "./route.module.css";
+}
+.along {
+  composes: along from "./route.module.css";
+}
+.back {
+  composes: back from "./route.module.css";
+}
+.joined {
+  composes: joined from "./route.module.css";
+}
+
+.list {
+  /* How much of the way back is done when the marker leaves the lane, and when it is on the agent's lane again */
+  --turned: 0.55;
+  --landed: 0.95;
+  --into: 20px;
+  position: relative;
+}
+.list > li,
+.end {
+  position: relative;
+}
+.list > li {
+  padding: calc(50px + var(--extra)) 0 calc(var(--widest) + 8px) var(--gutter);
+}
+.list .line {
+  width: 8px;
+  animation: lengthen 0.2s linear backwards;
+}
+.origin {
+  position: relative;
+  height: 12px;
+}
+.sides {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  margin-inline: -20px; /* as wide as the window of a phone */
+  padding-inline: 20px;
+  background: var(--page);
+}
+.lane {
+  position: absolute;
+  inset-block: 10px 0; /* from the start of the route to the sign */
+  width: 2px;
+  margin-left: -1px;
+  background: var(--rail);
+}
+/* --side is 1 for the database (left) and -1 for documents (right) */
+.leg {
+  --slope: calc(var(--reach) * 1.41421 + 8px);
+}
+.leg .into {
+  top: -4px;
+  left: calc(var(--trunk) - 4px);
+  height: calc(var(--into) + var(--fork) + 8px);
+  animation-duration: calc(var(--go) * 0.25);
+}
+.leg .leave {
+  top: calc(var(--into) + var(--fork) - 4px);
+  left: calc(var(--trunk) - 4px);
+  height: var(--slope);
+  transform-origin: 4px 4px;
+  rotate: calc(var(--side) * 45deg);
+  animation-duration: calc(var(--go) * 0.75);
+  animation-delay: calc(var(--go) * 0.25);
+}
+.leg .along {
+  top: calc(var(--into) + var(--fork) + var(--reach) - 4px);
+  bottom: calc(var(--fork) + var(--reach) - 4px);
+  left: calc(var(--x) - 4px);
+  animation-name: along-down;
+}
+@keyframes along-down {
+  from {
+    bottom: calc(100% - var(--from) + 4px);
+  }
+}
+.leg .back {
+  top: calc(100% - var(--fork) - var(--reach) - 4px);
+  left: calc(var(--x) - 4px);
+  height: var(--slope);
+  transform-origin: 4px 4px;
+  rotate: calc(var(--side) * -45deg);
+}
+.leg .lost {
+  top: calc(var(--into) + var(--fork) + var(--reach) - 4px);
+  left: calc(var(--x) - 4px);
+  height: 42px;
+}
+.leg .lostEnd {
+  top: calc(var(--into) + var(--fork) + var(--reach) + 32px);
+  left: calc(var(--x) - 16px);
+  width: 32px;
+  height: 8px;
+}
+.leg .joined {
+  top: calc(100% - var(--fork) - 4px);
+  left: calc(var(--trunk) - 4px);
+  height: calc(var(--fork) + 8px);
+}
+.leg .marker {
+  top: 100%;
+  left: var(--trunk);
+  animation:
+    back-down var(--back) var(--wait) linear backwards,
+    pulse 0.9s calc(var(--wait) + var(--back)) ease-in-out infinite alternate;
+}
+@keyframes back-down {
+  0% {
+    top: var(--from);
+    left: var(--x);
+    animation-timing-function: ease-in;
+  }
+  55% {
+    top: calc(100% - var(--fork) - var(--reach));
+    left: var(--x);
+    animation-timing-function: ease-out;
+  }
+  95% {
+    top: calc(100% - var(--fork));
+    left: var(--trunk);
+  }
+}
+.list .past {
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--trunk) - 4px);
+}
+.row {
+  position: relative;
+  padding-bottom: 18px;
+}
+/* On a phone an opened stop takes the whole width. The route passes behind it. */
+@media (max-width: 759px) {
+  .row > section {
+    position: relative;
+    z-index: 1;
+    margin-left: calc(-1 * var(--gutter));
+    background: var(--page);
+  }
+}
+.row:has(> [data-stop]:hover) > .stop {
+  box-shadow:
+    0 0 0 4px var(--page),
+    0 0 0 7px var(--ink);
+}
+.row:has(> .stop:hover) > [data-stop] > b {
+  text-decoration-thickness: 3px;
+}
+.row .stop,
+.row .marker {
+  z-index: 2;
+  top: 10px;
+  left: calc(var(--x) - var(--gutter));
+}
+.row .marker {
+  z-index: 3;
+  animation:
+    out-down var(--go) linear,
+    pulse 0.9s var(--go) ease-in-out infinite alternate;
+}
+/* A stop further down the same round: its lane runs on to it, past the stops above */
+.row .down {
+  --length: calc(64px + var(--extra) + var(--rows) - var(--into) - var(--fork) - var(--reach));
+  top: calc(10px - var(--length));
+  left: calc(var(--x) - var(--gutter) - 4px);
+  height: var(--length);
+  animation-delay: var(--go);
+  animation-duration: 0.15s;
+}
+.row .marker[data-lower="true"] {
+  animation:
+    appear 0.12s calc(var(--go) + 0.1s) ease-out backwards,
+    pulse 0.9s calc(var(--go) + 0.25s) ease-in-out infinite alternate;
+}
+@keyframes out-down {
+  0% {
+    top: calc(-50px - var(--extra));
+    left: calc(var(--trunk) - var(--gutter));
+  }
+  25% {
+    top: calc(var(--into) + var(--fork) - 50px - var(--extra));
+    left: calc(var(--trunk) - var(--gutter));
+  }
+  90% {
+    top: calc(var(--into) + var(--fork) + var(--reach) - 50px - var(--extra));
+    left: calc(var(--x) - var(--gutter));
+  }
+}
+.end {
+  z-index: 2; /* over the edge of the sign */
+  height: 34px;
+}
+.end .line {
+  top: -4px;
+  left: calc(var(--trunk) - 4px);
+  width: 8px;
+  height: 38px; /* to the edge of the sign, where its arrow goes on */
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.end .short {
+  height: 20px;
+}
+.end .buffer {
+  top: 12px;
+  left: calc(var(--trunk) - 20px);
+  width: 40px;
+  height: 8px;
+}
+.end .marker {
+  top: 0;
+  left: var(--trunk);
+}
+.end .marker[data-going="home"] {
+  top: 100%;
+  animation:
+    home-down var(--home) linear,
+    gone 0.12s var(--home) ease-in forwards;
+}
+@keyframes home-down {
+  from {
+    top: 0;
+  }
+}
+
+/* Lines grow by their real size, not by a clip or a transform: those can run a frame ahead of the marker */
+@keyframes lengthen {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes pulse {
+  to {
+    scale: 1.22;
+  }
+}
+
+@keyframes gone {
+  to {
+    scale: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker[data-going="home"] {
+    display: none;
+  }
+}

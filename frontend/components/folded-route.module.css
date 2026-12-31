@@ -1,0 +1,66 @@
+/* The finished route on a narrow screen: the small map, and how the list turns into it (folded-route.tsx) */
+
+.folded {
+  container-type: inline-size;
+}
+/* While the list turns into the map, both stand on the edge of the sign, so that the line stays joined to it */
+.folding {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  clip-path: inset(0 -100vw -20px);
+}
+.folding .folded {
+  animation: blend 0.25s 0.2s linear backwards;
+}
+.unlisted {
+  position: absolute;
+  inset: auto 0 0;
+  animation: blend 0.15s linear reverse forwards; /* gone before the map comes, or their words would cross */
+}
+@keyframes blend {
+  from {
+    opacity: 0;
+  }
+}
+/* The small map takes the room beside the names. The rest is measured from its height, so that the lines meet. */
+.map {
+  --wide: min(330px, 100cqw - 112px);
+  --high: round(var(--wide) * 48 / 220, 2px); /* whole pixels, or the lines would meet with a step */
+}
+@media (min-width: 760px) {
+  .map {
+    --wide: min(620px, 100cqw - 112px);
+  }
+}
+.map .glyph {
+  width: var(--wide);
+  height: var(--high);
+}
+.map .names {
+  width: 84px;
+  height: var(--high);
+}
+/* From the small map to the corner of the sign: the lanes, and the route in one piece with its bend */
+.onward {
+  position: absolute;
+  inset: 0 0 0 calc(94px + var(--wide));
+  overflow: hidden;
+}
+.onward svg {
+  position: absolute;
+  top: 0;
+}
+.onward .lanes {
+  left: 0;
+  width: 100%;
+  height: var(--high);
+}
+.onward .corner {
+  right: 0;
+  width: 4000px;
+  height: 1000px;
+  translate: 0 calc(var(--high) / 2);
+  overflow: visible;
+}

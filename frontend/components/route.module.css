@@ -1,0 +1,113 @@
+/* The route, drawn with plain boxes so that it follows the layout without measuring anything.
+   Every line is 8px thick with round ends, and overlaps the next one by 4px so that joints are round too. */
+
+.line {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.dotted {
+  background: radial-gradient(circle at 4px 4px, var(--ink) 3.6px, transparent 4.2px) 0 0 / 14px 14px;
+}
+
+.stop {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 6px solid var(--ink);
+  border-radius: 50%;
+  background: var(--page);
+  cursor: pointer;
+  animation: appear 0.15s 0.3s ease-out backwards;
+}
+.stop[data-state="done"] {
+  background: var(--ink);
+}
+/* Crossed out: it did not work, which is not the same as finding nothing */
+.stop[data-state="failed"] {
+  border-width: 4px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 2px), var(--ink) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
+    linear-gradient(-45deg, transparent calc(50% - 2px), var(--ink) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
+    var(--page);
+}
+.stop[data-open="true"],
+.stop:hover {
+  box-shadow:
+    0 0 0 4px var(--page),
+    0 0 0 7px var(--ink);
+}
+.stop[data-state="skipped"] {
+  border-width: 3px;
+  border-color: var(--quiet);
+}
+
+/* Where the agent is. It draws the route behind it: out to a stop, back with the reply, and on to the sign.
+   --go, --wait, --back and --home come from lib/route.ts. The percentages in the keyframes of the marker, --turned and
+   --landed (route-map.module.css, route-list.module.css) have to agree with the delays here, so change them together. */
+
+.still :is(.line, .stop) {
+  animation: none !important;
+}
+.marker {
+  position: absolute;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 6px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  pointer-events: none;
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+.along {
+  animation-duration: calc(var(--back) * var(--turned)) !important;
+  animation-delay: var(--wait) !important;
+  animation-timing-function: ease-in !important;
+}
+.back {
+  animation-duration: calc(var(--back) * (var(--landed) - var(--turned))) !important;
+  animation-delay: calc(var(--wait) + var(--back) * var(--turned)) !important;
+  animation-timing-function: ease-out !important;
+}
+.joined {
+  animation-duration: calc(var(--back) * (1 - var(--landed))) !important;
+  animation-delay: calc(var(--wait) + var(--back) * var(--landed)) !important;
+}
+
+@keyframes appear {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes pulse {
+  to {
+    scale: 1.22;
+  }
+}
+
+@media (forced-colors: active) {
+  .line,
+  .stop,
+  .marker {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --page: Canvas;
+    --yellow: Highlight;
+    --quiet: GrayText;
+    --rail: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .stop,
+  .marker,
+  .marker[data-going] {
+    animation: none !important;
+    transition: none;
+  }
+}

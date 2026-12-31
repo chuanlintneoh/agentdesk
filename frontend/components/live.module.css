@@ -1,0 +1,36 @@
+/* Under the map, while the agent works (live.tsx, and Glimpse in exchange.tsx) */
+
+/* One height for every reply, so that the page does not jump from one to the next */
+.live {
+  min-height: 336px;
+}
+/* In a low window, such as a phone on its side, that would push the map out of sight */
+@media (max-height: 599px) {
+  .live {
+    min-height: 0;
+  }
+}
+.lines :is(th, td) {
+  min-width: 0;
+  max-width: 12em;
+  padding: 7px 20px 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reply {
+  animation: uncover 0.35s 0.12s ease-out backwards;
+}
+
+@keyframes uncover {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reply {
+    animation: none !important;
+    transition: none;
+  }
+}

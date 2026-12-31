@@ -1,0 +1,442 @@
+/* The route from left to right (route-map.tsx) */
+
+.line {
+  composes: line from "./route.module.css";
+}
+.dotted {
+  composes: dotted from "./route.module.css";
+}
+.stop {
+  composes: stop from "./route.module.css";
+}
+.marker {
+  composes: marker from "./route.module.css";
+}
+.still {
+  composes: still from "./route.module.css";
+}
+.along {
+  composes: along from "./route.module.css";
+}
+.back {
+  composes: back from "./route.module.css";
+}
+.joined {
+  composes: joined from "./route.module.css";
+}
+
+.map {
+  container-type: inline-size;
+}
+.map[data-long="true"] {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+.grid {
+  /* How much of the way back is done when the marker leaves the lane, and when it is on the agent's lane again */
+  --turned: 0.55;
+  --landed: 0.95;
+  --apart: 20px; /* between two names next to each other */
+  --names: 8.25em;
+  --over: calc(68 * var(--u)); /* the room for names over the Database lane */
+  --foot: 18px;
+  --into: 16px; /* from the start of a round to where the route leaves the agent's lane */
+  --track: 36px; /* between two tracks in the same lane */
+  --mid: calc(14px + var(--above) * var(--track) + var(--gap));
+  /* Never so narrow that the way back from one stop would cross the way to the next */
+  --col: max(104px, min(400 * var(--u), calc((100cqw - var(--names) - 78px) / var(--slots))));
+  position: relative;
+  display: grid;
+  grid-template-rows:
+    minmax(var(--over), auto)
+    calc(28px + (var(--above) + var(--below)) * var(--track) + 2 * var(--gap))
+    minmax(var(--room), auto)
+    var(--foot);
+  transition:
+    grid-template-columns 0.45s cubic-bezier(0.3, 0, 0.2, 1),
+    --gap 0.45s cubic-bezier(0.3, 0, 0.2, 1),
+    --room 0.45s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.grid[data-tight="true"] {
+  --turned: 0.2;
+  --landed: 0.9;
+}
+.names,
+.rails,
+.round {
+  grid-row: 2;
+  position: relative;
+}
+.names {
+  grid-column: 1;
+  font-weight: 700;
+}
+.names span {
+  position: absolute;
+  line-height: 1;
+  translate: 0 -45%;
+}
+.rails {
+  grid-column: 2 / -1;
+}
+.rails span {
+  position: absolute;
+  left: -14px;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--rail);
+}
+.rounds,
+.rounds > li {
+  display: contents;
+}
+
+/* One lookup. --side is -1 for the database (up) and 1 for documents (down). --out counts tracks away from the
+   agent, and --late counts how many tracks of the same lane fork off before this one, so that each has its own fork
+   and their stops line up. */
+.leg {
+  --fork: calc(var(--late) * var(--track));
+  --reach: calc(var(--gap) + var(--out) * var(--track));
+  --lane: calc(var(--mid) + var(--side) * var(--reach));
+  --slope: calc(var(--reach) * 1.41421 + 8px);
+}
+/* On the agent's own lane there is no way out and back. Calls made together stand one after the other. */
+.leg[data-place="agent"] {
+  --reach: 0px;
+  --fork: calc(var(--gap) + var(--out) * var(--track));
+}
+.leg .line,
+.tail .line {
+  height: 8px;
+  animation: widen 0.2s linear backwards;
+}
+.leg .into {
+  top: calc(var(--mid) - 4px);
+  left: -4px;
+  width: calc(var(--into) + var(--fork) + 8px);
+  animation-duration: calc(var(--go) * 0.12);
+}
+.leg .leave {
+  top: calc(var(--mid) - 4px);
+  left: calc(var(--into) + var(--fork) - 4px);
+  width: var(--slope);
+  transform-origin: 4px 4px;
+  rotate: calc(var(--side) * 45deg);
+  animation-duration: calc(var(--go) * 0.88);
+  animation-delay: calc(var(--go) * 0.12);
+  animation-timing-function: ease-out;
+}
+.leg .along {
+  top: calc(var(--lane) - 4px);
+  left: calc(var(--into) + var(--fork) + var(--reach) - 4px);
+  right: calc(var(--fork) + var(--reach) - 4px);
+  animation-name: along-right;
+}
+@keyframes along-right {
+  from {
+    right: calc(100% - var(--into) - var(--fork) - var(--reach) + 4px);
+  }
+}
+.leg .back {
+  top: calc(var(--lane) - 4px);
+  left: calc(100% - var(--fork) - var(--reach) - 4px);
+  width: var(--slope);
+  transform-origin: 4px 4px;
+  rotate: calc(var(--side) * -45deg);
+}
+/* Sent, and no reply: the line ends just past the stop, at a buffer */
+.leg .lost,
+.leg .lostEnd {
+  top: calc(var(--lane) - 4px);
+  left: calc(var(--into) + var(--fork) + var(--reach) - 4px);
+  width: 40px;
+}
+.leg .lostEnd {
+  top: calc(var(--lane) - 16px);
+  left: calc(var(--into) + var(--fork) + var(--reach) + 28px);
+  width: 8px;
+  height: 32px;
+}
+.leg .joined {
+  top: calc(var(--mid) - 4px);
+  left: calc(100% - var(--fork) - 4px);
+  width: calc(var(--fork) + 8px);
+}
+.leg .stop,
+.leg .marker[data-going="out"] {
+  z-index: 2;
+  top: var(--lane);
+  left: calc(var(--into) + var(--fork) + var(--reach));
+}
+.leg .marker {
+  z-index: 3;
+  top: var(--mid);
+  left: 100%;
+}
+.leg .marker[data-going="out"] {
+  animation:
+    out-right var(--go) linear,
+    pulse 0.9s var(--go) ease-in-out infinite alternate;
+}
+.leg .marker[data-going="back"] {
+  animation:
+    back-right var(--back) var(--wait) linear backwards,
+    pulse 0.9s calc(var(--wait) + var(--back)) ease-in-out infinite alternate;
+}
+.grid[data-tight="true"] .marker[data-going="back"] {
+  animation-name: back-right-tight, pulse;
+}
+@keyframes out-right {
+  0% {
+    left: 0;
+    top: var(--mid);
+  }
+  12% {
+    left: calc(var(--into) + var(--fork));
+    top: var(--mid);
+    animation-timing-function: ease-out;
+  }
+}
+@keyframes back-right {
+  0% {
+    left: calc(var(--into) + var(--fork) + var(--reach));
+    top: var(--lane);
+    animation-timing-function: ease-in;
+  }
+  55% {
+    left: calc(100% - var(--fork) - var(--reach));
+    top: var(--lane);
+    animation-timing-function: ease-out;
+  }
+  95% {
+    left: calc(100% - var(--fork));
+    top: var(--mid);
+  }
+}
+@keyframes back-right-tight {
+  0% {
+    left: calc(var(--into) + var(--fork) + var(--reach));
+    top: var(--lane);
+    animation-timing-function: ease-in;
+  }
+  20% {
+    left: calc(100% - var(--fork) - var(--reach));
+    top: var(--lane);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    left: calc(100% - var(--fork));
+    top: var(--mid);
+  }
+}
+
+.labels {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Clear of the next name, and of the route where it comes down after the last stop */
+  width: min(15.6em, calc(var(--free) * var(--col) - max(var(--apart), var(--gap) - 36px)));
+  margin-left: calc(var(--into) + var(--gap) + (var(--tracks) - 1) * var(--track) - 14px);
+}
+/* The map makes room for a new stop first, or its name would be cut off by the edge of the window */
+.arriving {
+  animation: rise 0.15s 0.3s linear backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+}
+.labels[data-place="database"] {
+  grid-row: 1;
+  align-self: end;
+  padding-bottom: 8px;
+}
+.labels[data-place="documents"] {
+  grid-row: 3;
+  align-self: start;
+  padding-top: 10px;
+}
+
+.labels[data-place="agent"] {
+  grid-row: 2;
+  align-self: start;
+  margin-top: calc(var(--mid) + 16px);
+}
+.labels[data-place="agent"] b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tail {
+  grid-row: 2 / -1;
+  position: relative;
+  min-width: 78px;
+}
+.tail .on {
+  top: calc(var(--mid) - 4px);
+  left: -4px;
+  right: 44px;
+  animation-name: on-right;
+  animation-duration: calc(var(--home) * 0.6);
+  animation-timing-function: ease-in;
+}
+@keyframes on-right {
+  from {
+    right: calc(100% + 4px);
+  }
+}
+.tail .bend {
+  top: calc(var(--mid) - 4px);
+  left: calc(100% - 52px);
+  width: 39px;
+  transform-origin: 4px 4px;
+  rotate: 45deg;
+  animation-duration: calc(var(--home) * 0.12);
+  animation-delay: calc(var(--home) * 0.6);
+}
+.tail .turn {
+  top: calc(var(--mid) + 18px);
+  right: 22px;
+  bottom: 0;
+  width: 8px;
+  height: auto;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  animation: turn-down calc(var(--home) * 0.28) calc(var(--home) * 0.72) linear backwards;
+}
+@keyframes turn-down {
+  from {
+    bottom: calc(100% - var(--mid) - 18px);
+  }
+}
+.tail .short {
+  top: calc(var(--mid) - 4px);
+  left: -4px;
+  width: 26px;
+}
+.tail .buffer {
+  top: calc(var(--mid) - 20px);
+  left: 14px;
+  width: 8px;
+  height: 40px;
+}
+.tail .marker {
+  top: var(--mid);
+  left: 0;
+}
+.tail .marker[data-going="home"] {
+  top: 100%;
+  left: calc(100% - 26px);
+  animation:
+    home var(--home) linear,
+    gone 0.12s var(--home) ease-in forwards;
+}
+@keyframes home {
+  0% {
+    left: 0;
+    top: var(--mid);
+    animation-timing-function: ease-in;
+  }
+  60% {
+    left: calc(100% - 48px);
+    top: var(--mid);
+  }
+  72% {
+    left: calc(100% - 26px);
+    top: calc(var(--mid) + 22px);
+  }
+}
+.straight {
+  position: absolute;
+  top: calc(var(--mid) - 36px);
+  left: 26px;
+  padding-inline: 6px;
+  background: var(--page);
+}
+
+.passing::after {
+  content: "";
+  position: absolute;
+  inset-block: -1px 0; /* or a hairline shows where it meets the map */
+  right: 62px; /* 22px in from the column's 40px padding */
+  width: 8px;
+  background: var(--ink);
+}
+
+/* Lines grow by their real size, not by a clip or a transform: those can run a frame ahead of the marker */
+@keyframes widen {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes pulse {
+  to {
+    scale: 1.22;
+  }
+}
+
+@keyframes gone {
+  to {
+    scale: 0;
+  }
+}
+
+/* Eight stops in a small window: the names of the lanes give way to the names of the stops */
+@media (max-width: 1339px) {
+  .grid {
+    --names: 6.25em;
+  }
+  .rails span {
+    left: -6px; /* clear of "Documents" */
+  }
+}
+@media (max-width: 1279px) {
+  .grid[data-tight="true"] {
+    --apart: 14px;
+  }
+  .grid[data-tight="true"] .labels button {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .grid[data-tight="true"] {
+    --apart: 10px;
+  }
+}
+
+@media (max-height: 779px) {
+  .grid {
+    --over: 56px;
+    --foot: 10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .rails span,
+  .passing::after {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --page: Canvas;
+    --yellow: Highlight;
+    --quiet: GrayText;
+    --rail: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arriving,
+  .grid {
+    animation: none !important;
+    transition: none;
+  }
+  .marker[data-going="home"] {
+    display: none;
+  }
+}
