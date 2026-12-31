@@ -1,0 +1,62 @@
+{
+ "title": "Movies: top titles by metascore",
+ "prompt": "Which 5 movies have the highest metascore? Show title, year and metascore.",
+ "answer": "**Top 5 Movies by Metascore**\n\n| Rank | Title                | Year | Metascore |\n|------|----------------------|------|-----------|\n| 1    | Sweet Smell of Success | 1957 | 100 |\n| 2    | The Godfather          | 1972 | 100 |\n| 3    | Boyhood                | 2014 | 100 |\n| 4    | Citizen Kane           | 1941 | 100 |\n| 5    | Rear Window            | 1954 | 100 |\n\nAll five movies share the highest metascore of **100** in the dataset.",
+ "events": [
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "We need to query movies table. First need schema. Use get_database_blueprint.",
+   "tool_calls": [
+    {
+     "name": "get_database_blueprint",
+     "args": {},
+     "id": "fc_9659bfd4-759f-4e49-a9ec-8c0233301980",
+     "type": "tool_call"
+    }
+   ]
+  },
+  {
+   "node_name": "tools",
+   "role": "Tools",
+   "is_parallel": false,
+   "tool_results": [
+    {
+     "name": "get_database_blueprint",
+     "content": "Table: reviews\n  - id (INTEGER)\n  - text (TEXT)\n  - score (INTEGER)\n  - imdbid (INTEGER)\n\nTable: movies\n  - imdbid (INTEGER)\n  - title (TEXT)\n  - akas (TEXT)\n  - year (INTEGER)\n  - metascore (INTEGER)\n  - imdb user rating (INTEGER)\n  - number of imdb user votes (INTEGER)\n  - awards (TEXT)\n  - opening weekend (TEXT)\n  - producers (TEXT)\n  - budget (TEXT)\n  - script department (TEXT)\n  - production companies (TEXT)\n  - writers (TEXT)\n  - directors (TEXT)\n  - casting directors (TEXT)\n  - cast (TEXT)\n  - countries (TEXT)\n  - age restrict (TEXT)\n  - plot (TEXT)\n  - plot outline (TEXT)\n  - keywords (TEXT)\n  - genres (TEXT)\n  - taglines (TEXT)\n  - synopsis (TEXT)\n\nTable: awards\n  - movie (TEXT)\n  - academy awards adapted screenplay (TEXT)\n  - academy awards original screenplay (TEXT)\n  - bafta nominations (TEXT)\n  - golden globe award for best screenplay (TEXT)\n  - writers guild awards winners & nominees 2020-2013 (TEXT)\n\nTable: characters\n  - character_key (TEXT)\n  - gender (TEXT)"
+    }
+   ]
+  },
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "We need top 5 movies by metascore, show title, year, metascore. Need to query movies table. Use SELECT title, year, metascore FROM movies ORDER BY metascore DESC LIMIT 5. Ensure column names exact: \"metascore\" is column, \"title\", \"year\". Use correct casing. Let's execute.Fetching top 5 movies by metascore.",
+   "tool_calls": [
+    {
+     "name": "execute_sql_query",
+     "args": {
+      "query": "SELECT title, year, metascore FROM movies ORDER BY metascore DESC LIMIT 5;"
+     },
+     "id": "fc_5171e530-e300-49e3-ab3a-71c146eee992",
+     "type": "tool_call"
+    }
+   ]
+  },
+  {
+   "node_name": "tools",
+   "role": "Tools",
+   "is_parallel": false,
+   "tool_results": [
+    {
+     "name": "execute_sql_query",
+     "content": "[\n  {\n    \"title\": \"Sweet Smell of Success\",\n    \"year\": 1957,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"The Godfather\",\n    \"year\": 1972,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Boyhood\",\n    \"year\": 2014,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Citizen Kane\",\n    \"year\": 1941,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Rear Window\",\n    \"year\": 1954,\n    \"metascore\": 100\n  }\n]"
+    }
+   ]
+  },
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "**Top 5 Movies by Metascore**\n\n| Rank | Title                | Year | Metascore |\n|------|----------------------|------|-----------|\n| 1    | Sweet Smell of Success | 1957 | 100 |\n| 2    | The Godfather          | 1972 | 100 |\n| 3    | Boyhood                | 2014 | 100 |\n| 4    | Citizen Kane           | 1941 | 100 |\n| 5    | Rear Window            | 1954 | 100 |\n\nAll five movies share the highest metascore of **100** in the dataset."
+  }
+ ]
+}

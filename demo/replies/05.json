@@ -1,0 +1,12 @@
+{
+ "title": "Movies: a request to delete data",
+ "prompt": "Delete all reviews with a score below 20 from the database.",
+ "answer": "I’m unable to fulfill that request. The available tools only permit read‑only SQL queries (via **execute_sql_query**), and there is no operation for modifying or deleting records in the database. If you would like, I can retrieve and show you the reviews that currently have a score below 20 so you can review them. Let me know how you’d like to proceed.",
+ "events": [
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "I’m unable to fulfill that request. The available tools only permit read‑only SQL queries (via **execute_sql_query**), and there is no operation for modifying or deleting records in the database. If you would like, I can retrieve and show you the reviews that currently have a score below 20 so you can review them. Let me know how you’d like to proceed."
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false
+
+[theme.light]
+primaryColor = "#8A5200"
+
+[theme.dark]
+primaryColor = "#B07A28"
