@@ -1,0 +1,159 @@
+/* How the route ends on the sign, and how the sign is uncovered (answer-sign.tsx) */
+
+/* The end of the route, on the sign: across to the first line of the largest words. It is as high as that line, so its
+   middle is the middle of the words. Cut square, with a heavier head, as arrows on signs are. */
+.across {
+  position: relative;
+  flex: 1 0 160px; /* its first 40px stay empty: the space between the words and the arrow */
+  height: 1lh;
+  max-width: none;
+  margin-right: 22px; /* to where the route comes down the right side of the map */
+}
+[data-star] .across {
+  flex: 1 0 160px;
+}
+/* The first row of a table without a name stands under the names of its columns (globals.css) */
+[data-star="table"] .across {
+  margin-top: calc(17.6 * var(--u) + 5px + 0.2em);
+}
+/* What stands over the largest words leaves room for the line that comes down */
+.clear {
+  padding-right: 70px;
+}
+.across > * {
+  position: absolute;
+  top: calc(50% - 4px);
+}
+.across > span {
+  left: 54px;
+  right: 38px;
+  height: 8px;
+  background: var(--ink);
+}
+.across .corner {
+  top: calc(50% - 596px);
+  right: 0;
+}
+.across[data-size="table"] .head {
+  scale: 0.8;
+  transform-origin: 14px 50%; /* its tip stays on the line */
+}
+.across .head {
+  overflow: visible; /* the stroke is wider than the drawing */
+  top: calc(50% - 40px);
+  left: 40px;
+}
+/* 12px of it is the space between the words and the arrow */
+.turning {
+  position: relative;
+  float: right;
+  width: 56px;
+  height: 1lh;
+}
+.turning svg {
+  overflow: visible;
+  position: absolute;
+  top: calc(50% - 384px);
+  right: 0;
+}
+.across path,
+.turning path,
+.straight path,
+.down path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 8;
+}
+.across .head path {
+  stroke-width: 12;
+}
+.turning path {
+  stroke-width: 4;
+}
+.turning .tip {
+  stroke-width: 6;
+}
+.straight {
+  position: absolute;
+  top: 0;
+  right: 20px; /* the column's padding */
+  overflow: visible;
+}
+.straight path {
+  stroke: #161616; /* on yellow, in dark mode too */
+  stroke-width: 4;
+}
+.straight .tip {
+  stroke-width: 6;
+}
+.down path {
+  stroke: #161616;
+}
+@media (min-width: 760px) {
+  .straight {
+    right: 40px;
+  }
+}
+
+/* The marker brings the answer: yellow, words and arrow are uncovered together, from the side the route comes in */
+.fromRight {
+  animation: from-right 0.4s 0.45s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+.fromAbove {
+  animation: from-above 0.4s 0.45s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+@keyframes from-right {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes from-above {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* A shorter arrow keeps a short answer on one line */
+@media (max-width: 999px) {
+  .across {
+    flex-basis: 130px;
+  }
+  .across .head {
+    scale: 0.75;
+    transform-origin: 14px 50%;
+  }
+}
+
+@media (max-height: 779px) {
+  .across .head {
+    scale: 0.8;
+    transform-origin: 14px 50%; /* its tip stays on the line */
+  }
+}
+
+@media (forced-colors: active) {
+  .across > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .across path,
+  .turning path,
+  .straight path,
+  .down path {
+    stroke: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fromRight,
+  .fromAbove {
+    animation: none !important;
+    transition: none;
+  }
+}

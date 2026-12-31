@@ -1,0 +1,85 @@
+{
+  "title": "Composed: the database and the screenplays, side by side",
+  "note": "Not a recorded run. None of the recordings has parallel tool calls, so this one was put together to show them. The tool results are copied word for word from demo/replies/01.json and 03.json; the reasoning and the answer were written by hand.",
+  "prompt": "Of the five movies with the highest metascore, which screenplays can you search?",
+  "answer": "**None of the five.** The screenplay collection holds 50 titles, and none of the top five movies is among them.\n\n| Title | Year | Metascore | Screenplay |\n|---|---|---|---|\n| Sweet Smell of Success | 1957 | 100 | Not held |\n| The Godfather | 1972 | 100 | Not held |\n| Boyhood | 2014 | 100 | Not held |\n| Citizen Kane | 1941 | 100 | Not held |\n| Rear Window | 1954 | 100 | Not held |\n\nThe collection runs from *10 Cloverfield Lane* to *99 Homes*.",
+  "events": [
+    {
+      "node_name": "agent",
+      "role": "AI",
+      "content": "The scores should be in the database and the screenplays in a text collection. I will look at how both are laid out at the same time.",
+      "tool_calls": [
+        {
+          "name": "get_database_blueprint",
+          "args": {},
+          "id": "composed_1",
+          "type": "tool_call"
+        },
+        {
+          "name": "list_vector_collections",
+          "args": {},
+          "id": "composed_2",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "node_name": "tools",
+      "role": "Tools",
+      "is_parallel": true,
+      "tool_results": [
+        {
+          "name": "get_database_blueprint",
+          "content": "Table: reviews\n  - id (INTEGER)\n  - text (TEXT)\n  - score (INTEGER)\n  - imdbid (INTEGER)\n\nTable: movies\n  - imdbid (INTEGER)\n  - title (TEXT)\n  - akas (TEXT)\n  - year (INTEGER)\n  - metascore (INTEGER)\n  - imdb user rating (INTEGER)\n  - number of imdb user votes (INTEGER)\n  - awards (TEXT)\n  - opening weekend (TEXT)\n  - producers (TEXT)\n  - budget (TEXT)\n  - script department (TEXT)\n  - production companies (TEXT)\n  - writers (TEXT)\n  - directors (TEXT)\n  - casting directors (TEXT)\n  - cast (TEXT)\n  - countries (TEXT)\n  - age restrict (TEXT)\n  - plot (TEXT)\n  - plot outline (TEXT)\n  - keywords (TEXT)\n  - genres (TEXT)\n  - taglines (TEXT)\n  - synopsis (TEXT)\n\nTable: awards\n  - movie (TEXT)\n  - academy awards adapted screenplay (TEXT)\n  - academy awards original screenplay (TEXT)\n  - bafta nominations (TEXT)\n  - golden globe award for best screenplay (TEXT)\n  - writers guild awards winners & nominees 2020-2013 (TEXT)\n\nTable: characters\n  - character_key (TEXT)\n  - gender (TEXT)"
+        },
+        {
+          "name": "list_vector_collections",
+          "content": "Available vector collections: movie_screenplays__fixed_title_cap"
+        }
+      ]
+    },
+    {
+      "node_name": "agent",
+      "role": "AI",
+      "content": "The movies table has title, year and metascore. I need the top five from it, and the full list of screenplay titles to compare them with.",
+      "tool_calls": [
+        {
+          "name": "execute_sql_query",
+          "args": {
+            "query": "SELECT title, year, metascore FROM movies ORDER BY metascore DESC LIMIT 5;"
+          },
+          "id": "composed_3",
+          "type": "tool_call"
+        },
+        {
+          "name": "list_titles",
+          "args": {
+            "collection_name": "movie_screenplays__fixed_title_cap"
+          },
+          "id": "composed_4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "node_name": "tools",
+      "role": "Tools",
+      "is_parallel": true,
+      "tool_results": [
+        {
+          "name": "execute_sql_query",
+          "content": "[\n  {\n    \"title\": \"Sweet Smell of Success\",\n    \"year\": 1957,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"The Godfather\",\n    \"year\": 1972,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Boyhood\",\n    \"year\": 2014,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Citizen Kane\",\n    \"year\": 1941,\n    \"metascore\": 100\n  },\n  {\n    \"title\": \"Rear Window\",\n    \"year\": 1954,\n    \"metascore\": 100\n  }\n]"
+        },
+        {
+          "name": "list_titles",
+          "content": "10 Cloverfield Lane\n10 Things I Hate About You\n101 Days of 101 Dalmatians\n12 Angry Men\n12 Monkeys\n12 Years a Slave\n127 Hours\n13 13 13\n1408\n1492 Conquest of Paradise\n15 Minutes\n16 Blocks\n17 Again\n1917\n1976 élection du Parti québécois\n2 Broke Girls\n2 Guns a Grenade a Pizza Guy\n2001 A Space Road Odyssey\n2010 The Odyssey Continues\n2012\n20th Century Women\n21 Grams\n21 Jump Street\n22 July\n25th Hour\n28 Days\n28 Days Later\n28 Weeks Later\n29th Street Highlander 2 The Quickening Billy Bathgate Year of the Gun\n3 Godfathers\n3 Idiots\n30 Days of Night\n30 Minutes or Less\n30 Rock\n300\n3000\n3:10 to Yuma\n40 Year Old Virgin\n42\n47 Ronin\n48 Hrs\n50 50\n500 Days of Summer\n53 1\n8 Mile\n84C MoPic\n8MM\n9 millimeter\n9 to 5\n99 Homes"
+        }
+      ]
+    },
+    {
+      "node_name": "agent",
+      "role": "AI",
+      "content": "**None of the five.** The screenplay collection holds 50 titles, and none of the top five movies is among them.\n\n| Title | Year | Metascore | Screenplay |\n|---|---|---|---|\n| Sweet Smell of Success | 1957 | 100 | Not held |\n| The Godfather | 1972 | 100 | Not held |\n| Boyhood | 2014 | 100 | Not held |\n| Citizen Kane | 1941 | 100 | Not held |\n| Rear Window | 1954 | 100 | Not held |\n\nThe collection runs from *10 Cloverfield Lane* to *99 Homes*."
+    }
+  ]
+}

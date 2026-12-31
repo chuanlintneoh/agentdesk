@@ -1,159 +1,455 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --font-default: system-ui, "Segoe UI", sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+/* Yellow means "look here", and one thing at a time is yellow. */
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  --page: #ffffff;
+  --surface: var(--page); /* what is behind the text: the page, or a sign */
+  --ink: #161616;
+  --quiet: #5c5c5c;
+  --rail: #dcdcdc;
+  --yellow: #ffcb05;
+  --rule: rgb(22 22 22 / 0.2);
+  /* On a very wide window the column grows, and the type a little. If the type grew as much, zooming in would do nothing. */
+  --u: clamp(0.0625rem, 100vw / 1800, 0.06875rem); /* 1px, but it follows the size of text set in the browser */
+  --w: clamp(1px, 100vw / 1800, 1.5px);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #131313;
+  --ink: #f1f1f1;
+  --quiet: #a3a3a3;
+  --rail: #3a3a3a;
+  --rule: rgb(255 255 255 / 0.2);
+}
+
+/* Between two lanes of the route map. Registered as a length, so that it can change smoothly. */
+@property --gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 62px;
+}
+@property --room {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 20px;
+}
+
+@theme inline {
+  --font-sans: "Plain accents", "Overpass Variable", sans-serif;
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-rule: var(--rule);
+  --color-rail: var(--rail);
+  --color-yellow: var(--yellow);
+
+  --text-note: calc(16 * var(--u));
+  --text-note--line-height: 1.4;
+  --text-body: calc(17 * var(--u));
+  --text-body--line-height: 1.5;
+  --text-sign: clamp(1.125rem, 1.2vw + 0.8125rem, 21 * var(--u));
+  --text-sign--line-height: 1.42;
+  --text-question: clamp(1.25rem, 2vw, 27 * var(--u));
+  --text-question--line-height: 1.32;
+  --text-heading: calc(24 * var(--u));
+  --text-heading--line-height: 1.25;
+
+  --text-news: clamp(1.25rem, min(1.9vw, 3vh), 27 * var(--u));
+  --text-news--line-height: 1.22;
+
+  --breakpoint-map: 760px;
+  --breakpoint-wide: 1180px; /* the route runs left to right from here on (run-page.tsx) */
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
-    @apply bg-background text-foreground;
+    @apply flex min-h-dvh flex-col bg-page font-sans text-body text-ink antialiased;
   }
-  html {
-    @apply font-sans;
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink); /* not the color of the text: a button may be white on black */
+    outline-offset: 3px;
+  }
+  /* Headings the page moves the focus to (lib/focus.ts). They do nothing when pressed, so they get no ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+  /* Words of the answer, where a stop brought them back */
+  mark {
+    padding: 0.1em 0.15em 0;
+    margin-inline: -0.15em;
+    background: var(--yellow);
+    color: #161616;
+    box-decoration-break: clone;
+  }
+  ::selection {
+    background: var(--ink);
+    color: var(--page);
+  }
+}
+
+@utility column {
+  width: 100%;
+  max-width: calc(1360 * var(--w));
+  margin-inline: auto;
+  padding-inline: 20px;
+  @variant map {
+    padding-inline: 40px;
+  }
+}
+
+@utility text-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  &:hover {
+    text-decoration-thickness: 3px;
+  }
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -11px -9px;
+    }
+  }
+}
+
+@layer components {
+  /* Yellow with black type in both modes. Only the headline stands on it: a window full of yellow has no sign in it. */
+  .sign {
+    color-scheme: light;
+    --surface: #ffcb05;
+    --page: #ffffff;
+    --ink: #161616;
+    --quiet: color-mix(in srgb, var(--ink) 78%, var(--surface));
+    --rail: rgb(22 22 22 / 0.25);
+    --rule: rgb(22 22 22 / 0.25);
+    overflow: clip;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  /* The black line just inside the edge that road signs have */
+  .sign[data-framed] {
+    position: relative;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      pointer-events: none;
+      @variant map {
+        inset: 8px;
+        border-width: 4px;
+        border-radius: 14px;
+      }
+    }
+  }
+  /* A run that failed: no yellow, because there is nothing to look at */
+  .sign[data-failed] {
+    color-scheme: dark;
+    --surface: #161616;
+    --page: #161616;
+    --ink: #ffffff;
+    --rail: #4a4a4a;
+  }
+  [data-theme="dark"] .sign[data-failed] {
+    --surface: #262626;
+    --page: #262626;
+    --ink: #f1f1f1;
   }
 
-  /* Basic Markdown Styling */
-  .markdown-content h1 { @apply text-2xl font-bold mb-4 mt-6; }
-  .markdown-content h2 { @apply text-xl font-bold mb-3 mt-5; }
-  .markdown-content h3 { @apply text-lg font-bold mb-2 mt-4; }
-  .markdown-content p { @apply mb-4 leading-relaxed; }
-  .markdown-content ul { @apply list-disc pl-6 mb-4; }
-  .markdown-content ol { @apply list-decimal pl-6 mb-4; }
-  .markdown-content li { @apply mb-1; }
-  .markdown-content code { @apply bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-200 font-mono text-[0.9em]; }
-  .markdown-content pre { @apply bg-zinc-950 p-4 rounded-xl border border-zinc-800 my-4 overflow-x-auto; }
-  .markdown-content pre code { @apply bg-transparent p-0 text-zinc-300; }
-  .markdown-content blockquote { @apply border-l-4 border-zinc-700 pl-4 italic my-4 text-zinc-400; }
-  .markdown-content a { @apply text-blue-400 hover:underline; }
-  .markdown-content table { @apply w-full border-collapse mb-4; }
-  .markdown-content th, .markdown-content td { @apply border border-zinc-800 p-2 text-left; }
-  .markdown-content th { @apply bg-zinc-900; }
-
-  @keyframes gradient-shift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
+  /* The headline shrinks with its length, so that it stays a headline */
+  .lead {
+    font-weight: 700;
+    font-size: clamp(2.5rem, 8.4vw - 1.375rem, 98 * var(--u));
+    line-height: 0.98;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    max-width: 16em;
+  }
+  .lead[data-size="home"] {
+    font-size: clamp(2rem, 5.9vw, 3rem);
+    line-height: 1.05;
+    max-width: none;
+    @media (min-width: 1000px) {
+      font-size: clamp(2rem, 3.95vw, 56 * var(--u)); /* on one line */
+    }
+  }
+  .lead[data-size="long"] {
+    font-size: clamp(2.125rem, 4.6vw, 66 * var(--u));
+    line-height: 1.03;
+  }
+  .lead[data-size="now"] {
+    font-size: clamp(1.625rem, 2.7vw, 38 * var(--u));
+    line-height: 1.1;
+    max-width: 20em;
+  }
+  .lead[data-size="longer"] {
+    font-size: clamp(1.75rem, min(4.2vw, 5.6vh), 44 * var(--u));
+    line-height: 1.1;
+    text-wrap: pretty; /* its first line runs up to the arrow */
+    max-width: 23em;
+  }
+  .lead[data-size="full"] {
+    font-size: clamp(1.5rem, min(3.6vw, 4.8vh), 36 * var(--u));
+    line-height: 1.12;
+    text-wrap: pretty;
+    max-width: 29em;
+  }
+  .lead[data-size="longest"] {
+    font-size: clamp(1.375rem, 2.2vw, 30 * var(--u));
+    line-height: 1.25;
+    text-wrap: pretty;
+    max-width: 32em;
   }
 
-  .animate-gradient-slow {
-    background-size: 200% 200%;
-    animation: gradient-shift 8s ease infinite;
+  /* The name of a table that is the answer. The arrow points at it. */
+  .lead[data-size="table"] {
+    font-size: clamp(1.625rem, min(3vw, 4.6vh), 44 * var(--u));
+    line-height: 1.1;
+    max-width: 22em;
   }
+
+  /* An answer that is a short table or a list gets the large type itself. */
+  [data-star="table"] {
+    font-size: clamp(1.25rem, min(2.5vw, 3.7vh), 36 * var(--u));
+    line-height: 1.1;
+    &[data-rows="some"] {
+      font-size: clamp(1.25rem, min(2.1vw, 3vh), 30 * var(--u));
+    }
+    &[data-rows="many"] {
+      font-size: calc(20 * var(--u));
+    }
+  }
+  [data-star="table"] .data-table {
+    font-size: inherit;
+    line-height: inherit;
+    td {
+      padding-block: 0.2em 0.12em;
+      font-weight: 700;
+      vertical-align: baseline;
+    }
+    .number {
+      font-weight: 500;
+      font-size: 0.72em;
+    }
+    th,
+    th.number {
+      padding-block: 0 4px;
+      color: var(--quiet);
+      font-weight: 400;
+      font-size: calc(16 * var(--u));
+    }
+  }
+  [data-star="list"] {
+    font-weight: 700;
+    font-size: clamp(1.375rem, 2.4vw, 34 * var(--u));
+    line-height: 1.25;
+  }
+  [data-star="list"][data-long="true"] {
+    font-weight: 400;
+    font-size: clamp(1.1875rem, 1.6vw, 23 * var(--u));
+    line-height: 1.38;
+    @variant wide {
+      :is(ul, ol) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.9em 3.2em;
+      }
+      li {
+        margin: 0;
+      }
+    }
+  }
+
+  .prose {
+    overflow-wrap: break-word;
+    > * + * {
+      margin-top: 0.75em;
+    }
+    p,
+    li {
+      max-width: 34em;
+    }
+    ul,
+    ol {
+      padding-left: 1.25em;
+    }
+    ul {
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    li + li,
+    li > ul,
+    li > ol {
+      margin-top: 0.4em;
+    }
+    li::marker {
+      font-weight: 700;
+    }
+    strong {
+      font-weight: 700;
+    }
+    a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    /* Names of tables and tools. Their underscores set them apart already, and bold is for what matters. */
+    code {
+      font: inherit;
+      overflow-wrap: anywhere;
+    }
+    strong > code:only-child {
+      font-weight: 400;
+    }
+    pre {
+      font: inherit;
+      white-space: pre-wrap;
+    }
+    blockquote {
+      font-weight: 700;
+      font-size: 1.6em;
+      line-height: 1.2;
+    }
+    h3,
+    h4,
+    h5,
+    h6 {
+      font-weight: 700;
+    }
+  }
+
+  .scroller[data-squeezed] .data-table {
+    font-size: 0.94em;
+    :is(th, td):not(:last-child) {
+      padding-right: 12px;
+    }
+    .sentences {
+      min-width: 0;
+    }
+  }
+  .scroller {
+    overflow: auto;
+    overflow-wrap: break-word;
+    scrollbar-width: thin;
+    --right: 0px;
+    --down: 0px;
+    --up: 0px;
+    &[data-more~="right"] {
+      --right: 36px;
+    }
+    &[data-more~="down"] {
+      --down: 36px;
+    }
+    /* Not over the names of the columns, which stay there */
+    &[data-more~="up"]:not(.keep-head) {
+      --up: 36px;
+    }
+    /* The fade would hide the focus ring as well */
+    &:not([data-more=""], :focus-visible) {
+      mask:
+        linear-gradient(to left, transparent, #000 var(--right)) intersect,
+        linear-gradient(to top, transparent, #000 var(--down)) intersect,
+        linear-gradient(to bottom, transparent, #000 var(--up));
+    }
+  }
+  .keep-head th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  .data-table {
+    border-collapse: separate; /* or the lines would not stay with the names of the rows */
+    border-spacing: 0;
+    line-height: 1.3;
+    th,
+    td {
+      padding: 9px clamp(18px, 2.5vw, 36px) 8px 0;
+      text-align: left;
+      vertical-align: top;
+    }
+    :is(th, td):last-child {
+      padding-right: 0;
+    }
+    th {
+      font-weight: 700;
+    }
+    &[data-keep-names="true"] :is(th, td):first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      max-width: 42vw;
+      background: var(--surface);
+    }
+    /* On a phone the box is narrower than this, and the text gets the box */
+    .sentences {
+      min-width: min(17em, 60vw);
+    }
+    tbody td {
+      border-top: 1px solid var(--rule);
+    }
+    .number {
+      text-align: right;
+      white-space: nowrap;
+      font-feature-settings: "tnum";
+    }
+  }
+}
+
+/* From the first page to a run: two things move, and the rest is simply there */
+[data-moves="question"] {
+  view-transition-name: question;
+}
+[data-moves="marker"],
+[data-first="true"] {
+  view-transition-name: marker;
+}
+::view-transition-group(*) {
+  animation-duration: 0.35s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+}
+::view-transition-old(*) {
+  display: none;
+}
+::view-transition-new(*) {
+  animation: none;
+}
+/* The question lands before the rest of the page comes, or it would slide across other words */
+header {
+  view-transition-name: header;
+}
+::view-transition {
+  background: var(--page);
+}
+::view-transition-new(root) {
+  animation: rest 0.12s 0.33s linear backwards;
+}
+@keyframes rest {
+  from {
+    opacity: 0;
+  }
+}
+/* The words keep their size on the way */
+::view-transition-new(question) {
+  width: auto;
+  height: auto;
+}
+
+/* Overpass draws ` and ´ with no width, on top of the letter before them */
+@font-face {
+  font-family: "Plain accents";
+  src: local("Arial");
+  unicode-range: U+60, U+B4;
 }

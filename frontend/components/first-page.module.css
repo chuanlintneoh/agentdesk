@@ -1,0 +1,146 @@
+.first {
+  padding-bottom: 56px;
+}
+.first h1 {
+  margin-top: clamp(20px, 10vh - 46px, 64px);
+}
+
+/* The line under the question box is the start of a route */
+.box {
+  position: relative;
+  margin-top: clamp(22px, 14vh - 74px, 64px);
+  padding-bottom: 26px;
+  cursor: text;
+}
+/* The line runs into the button, as a route runs into its last stop */
+.box form button {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 4px; /* the middle of the line */
+  translate: 0 50%;
+}
+.box form {
+  padding-right: 110px;
+}
+.ring,
+.along {
+  position: absolute;
+  background: var(--ink);
+}
+.along {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  border-radius: 4px;
+}
+.ring {
+  left: 0;
+  bottom: -10px;
+  width: 28px;
+  height: 28px;
+  border: 6px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.box:has(textarea:focus-visible) .ring {
+  box-shadow:
+    0 0 0 4px var(--page),
+    0 0 0 7px var(--ink);
+}
+/* The routes carry the page, so they get most of its width. One unit of a small map is --unit wide (route-glyph.tsx). */
+.questions {
+  --unit: clamp(0.4px, (100vw - 120px) / 386, 1.2px);
+  margin: 12px 0 20px;
+}
+.question {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+}
+.prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 40em;
+  padding-bottom: 2px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.question:hover .prompt {
+  text-decoration-thickness: 3px;
+}
+.route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.names,
+.unnamed {
+  width: 5.25em;
+  height: calc(48 * var(--unit) - 2px);
+  min-height: 38px;
+}
+/* The drawing is too low there for three names */
+.names > :nth-child(2) {
+  display: none;
+}
+/* What a run ends in: the sign of the run page, small */
+.sign {
+  padding: 7px 11px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+/* Yellow is where the agent is going: the route the reader is about to take */
+.question:is(:hover, :focus-visible) .sign {
+  border-color: #161616;
+  background: var(--yellow);
+  box-shadow: 0 0 0 2px var(--yellow);
+  color: #161616;
+}
+.unnamed {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .questions {
+    --unit: clamp(0.95px, min((100vw - 430px) / 612, 0.2225vh - 0.47px), 1.6 * var(--u));
+  }
+  .question {
+    grid-template-columns: minmax(0, 1fr) calc(386 * var(--unit) + 194 * var(--u));
+    align-items: center;
+    column-gap: 40px;
+    padding: clamp(4px, 1.1vh, 14px) 0;
+  }
+  .unnamed {
+    display: flex;
+    visibility: hidden;
+  }
+  .names > :nth-child(2) {
+    display: block;
+  }
+  .sign {
+    padding: 6px 12px 3px;
+  }
+}
+
+/* Forced colors take every background away, and the line is one */
+@media (forced-colors: active) {
+  .ring,
+  .along {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --page: Canvas;
+    --yellow: Highlight;
+  }
+}

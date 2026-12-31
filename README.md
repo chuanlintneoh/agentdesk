@@ -1,128 +1,118 @@
 # AgentDesk
 
-<img width="1365" height="592" alt="Streamlit Dashboard" src="https://github.com/user-attachments/assets/abfd3ffc-53c5-47ac-9ae7-2bb77b9275f2" />
-<img width="934" height="566" alt="NextJS Frontend" src="https://github.com/user-attachments/assets/760dd6ec-9326-4cf2-bbd0-09019db1d3da" />
+An AI agent that answers questions from a SQL database and a library of documents, and shows where it looked. The page draws each run as a route: every stop is one tool call, and opening it shows the exact query and what came back.
 
-## Run the App
+[![Preview of the video: a question is sent, the route is drawn, the quoted line arrives on a yellow sign, and the stop that found it is opened](docs/demo.gif)](docs/demo.mp4)
 
-1.  Run script to setup example databases (in the `backend/` directory):
-    ```bash
-    python scripts/db_setup.py
-    ```
-2.  Copy `.env.example` to `.env` and configure your `GROQ_API_KEY`:
-    ```bash
-    cp .env.example .env
-    ```
-3.  Run backend and frontend services:
-    - Option A: Using Docker Compose (Recommended for Production & Local Testing)
-      - Backend server only
-        ```bash
-        docker compose up --build
-        ```
-      - Backend server and Streamlit dashboard
-        ```bash
-        docker compose --profile streamlit up --build
-        ```
-      - Backend server and NextJS frontend
-        ```bash
-        docker compose --profile nextjs up --build
-        ```
-      - Backend server, NextJS frontend and Streamlit dashboard
-        ```bash
-        docker compose --profile all up --build
-        ```
-    - Option B: Local Development
-      1. Start backend service with ASGI-mounted FastMCP server (in the `backend/` directory)
-         ```bash
-         uvicorn main:app --port 8000 --reload
-         ```
-      2. Run frontend service
-         - Streamlit dashboard (in the `dashboard/` directory)
-           ```bash
-           streamlit run app.py
-           ```
-         - NextJS frontend (in the `frontend/` directory)
-           ```bash
-           npm run dev
-           ```
-4.  Launch:
-    - Click [here](http://localhost:8000/docs) to access FastAPI server documentations:
-      `http://localhost:8000/docs`
-    - Click [here](http://localhost:3000) to access NextJS frontend:
-      `http://localhost:3000`
-    - Click [here](http://localhost:8501) to access Streamlit dashboard:
-      `http://localhost:8501`
+**[Watch the video](docs/demo.mp4)** (48 seconds, with sound). It shows the Next.js page.
 
-## System Description
+The video and the pictures show runs on sample data (films, and Apple’s filings), recorded with the real agent (`demo/replies/`). The recordings hold no times, so the pace is an estimate.
 
-Technologies:
+## How it works
 
-- FastAPI
-- SwaggerUI / OpenAPI schemas
-- LLMs
-- LangChain
-- LangGraph
-- Dynamic RAG
-- Prompt Engineering
-- Tool / Function Calling
-- MCP
-- SQL
-- Vector database
-- Next.js
-- React
-- TypeScript
-- JavaScript
-- HTML
-- TailwindCSS
-- Streamlit
-- Docker / Docker Compose
-- Unit Testing
+A LangGraph loop calls `openai/gpt-oss-120b` on Groq. The model asks for one or more tools, reads what comes back and decides again. There are five tools: read the database schema, run a SQL query, list the vector collections, list the titles, and search the documents. The agent calls them directly, and the backend offers the same five to other clients over MCP.
 
-## Run Test Scripts
+A tool result of more than 1,200 tokens is summarized by a smaller model (`openai/gpt-oss-20b`) before the large one reads it. At its 8th request the agent is stopped and has to answer from what it has. The page says so on the sign.
 
-- Backend Server
-  ```bash
-  cd backend/
-  source benv/Scripts/activate
-  pytest
-  ```
-- Streamlit Dashboard
-  ```bash
-  cd dashboard/
-  source denv/Scripts/activate
-  pytest
-  ```
+Built with FastAPI, LangChain, LangGraph, MCP, SQLite and Chroma; Next.js, React and TypeScript; Streamlit; Docker.
 
-## Challenges Encountered & Enhancements Made
+## The search, measured
 
-1. Token limit system crash
-   - what: Frequent hit of rate limit exceeded error when answering a complex multi-step query
-   - when: Agent fall deep into analysis loop
-   - why: Agent dumping massive tables into chat history, rolling memory snowball
-   - how: Add text trimmer to slice huge data contents
+Each step was scored on the same 43 questions about the sample film data. The count is how often the right passage was among the first three (hit@3). The last column has only the 22 questions that were held out while the steps were chosen:
 
-2. Blind SQL db querying
-   - what: AI writing broken SQL queries causing runtime errors
-   - when: Agent try pulling data from new table without knowing what fields are available
-   - why: Agent blindly guessing column names
-   - how: Rewrite system instructions to force "look before you leap" rule
+| Step | All 43 | Held-out 22 |
+|---|---|---|
+| Passages of a fixed size (`baseline`) | 23 | 13 |
+| The film title in every passage (`x-fixed_title_cap`) | 26 | 13 |
+| A new embedding model (`arctic-s-fixed_title_cap`) | 31 | 16 |
+| A reranker that sorts 30 candidates (`L06-dense-mxbai`) | **39** | **21** |
 
-3. Distillation node
-   - what: Hitting TPM limit during complex queries
-   - when: Main model tries to process massive raw text payloads from tool results
-   - why: Tool payloads consume too many tokens, triggering rate limits on subsequent steps
-   - how: Introduce a distillation node to summarize and compress raw data before passing it back to the main model
+The last three rows compare the question with every stored vector. The app uses an approximate index (HNSW), which can miss some: the third step scores 28 of 43 on it (`L06-dense-index`), and the reranker was not scored on it. The numbers are in `backend/eval/results.csv` and `results_rerank.csv`. They measure the search, not whether the agent's final answers are right.
 
-4. Database blueprint lookup
-   - what: AI blindly querying tables it doesn't know the structure of
-   - when: Attempting to pull columns from empty or newly created tables
-   - why: tool provided only returned table names, but left column names a mystery
-   - how: Upgraded to a full blueprint lookup tool that spits out both tables and their column schemas (with data types)
+## What went wrong, and what changed
 
-5. Hard to debug AI reasoning
-   - what: Hard to debug or refine agent behaviors without knowing why the AI chose a tool
-   - when: Diagnosing why the AI made a wrong decision, loop, or empty lookup
-   - why: Pure API logs don't reveal the agent's internal logic and strategy
-   - how: Enforced a strict Chain of Thought rule requiring the AI to output its structural reasoning before calling tools, display it in the frontend, and use those outputs to refine system instructions
+**Rate limits.** Every schema the agent read stayed in the chat history and made the next step cost more, until long runs hit the model's limit. Long results were first cut before they were kept, but a single one could still be too much. Now the smaller model summarizes the first 16,000 characters. If that fails, the result is cut to 4,000.
 
-Refer to [DEMO.md](DEMO.md) for example prompt and response.
+**Guessed column names.** Queries failed because the model made up columns. The system prompt now tells it to read the schema before it writes a query, and the tool that lists the tables also gives every column and its type.
+
+**Choices nobody could follow.** The model now has to write down its reasoning before each tool call. The page shows it with the stop, and reading it helped to improve the system prompt.
+
+## What the page shows
+
+The answer says which stop it came from. The page finds that out itself, by looking for the quoted words in what the tools returned:
+
+![The Next.js page: the question, a route with three stops, and the answer on a yellow sign](docs/nextjs-answer.png)
+
+Opening that stop shows the search and the passage, with the quoted line marked:
+
+![An opened stop: the search on the left, the passage with the quoted line on the right](docs/nextjs-stop.png)
+
+A search that finds nothing is an open circle, and one that was never sent is a dotted line:
+
+![A longer run in dark mode: eight stops, one of them empty and one not sent, and the answer on a yellow sign](docs/nextjs-dark.png)
+
+## Known limits
+
+- **SQL is not safely read-only.** A filter refuses queries that contain words such as "delete" or "create", but the connection can write, and `REPLACE … RETURNING` gets past the filter. It also refuses a harmless search for "created". Opening the database read-only would make the filter unnecessary.
+- **The search can miss what is there.** In the Apple run above it found nothing in the annual report, although the report states the same gross margins as the agent's table. A search returns nothing at all when its closest passage is farther away than a fixed distance (`max_distance` in `backend/dataset.py`), and this query was a list of keywords.
+- **Some figures are the model's own arithmetic.** In the Apple report that is 24 of 52. The page counts them but does not check them. Worked out again from the rows, 23 are right, and the operating profit after tax for 2022 should be $100.1 B, not $100.0 B.
+- **Summaries do not always save anything.** In the one recorded run that needed one, 5,785 characters became 5,806.
+- **No recorded run calls two tools at once.** The page can draw it, but only the tests show that.
+
+## Run the app
+
+The app needs a [Groq](https://console.groq.com) key, the packages of the backend and two sets of data.
+
+1. In the project root, copy `.env.example` to `.env` and fill in both values. The email address is sent to the SEC, which asks for one when a report is downloaded.
+2. Install the packages, in `backend/` and in a virtual environment. The last two are only for the setup:
+
+   ```bash
+   pip install -r requirements.txt yfinance sec-edgar-downloader
+   ```
+
+3. Download the [movie scripts corpus](https://www.kaggle.com/datasets/gufukuro/movie-scripts-corpus) from Kaggle and unpack it to `backend/.tmp/movies/movie-scripts-corpus`.
+4. Build the databases, also in `backend/`. The first command sets up Apple's accounts, its annual report and the film tables, the second the screenplays of 50 films:
+
+   ```bash
+   python scripts/db_setup.py
+   python -c "from scripts.db_vector import setup_movie_vectordb; setup_movie_vectordb()"
+   ```
+
+Then start it with Docker, from the project root. `nextjs` starts the backend and the page. The other profiles are `streamlit`, for the second dashboard, and `all`:
+
+```bash
+docker compose --profile nextjs up --build
+```
+
+Or without Docker, each in its own terminal:
+
+```bash
+cd backend && uvicorn main:app --port 8000 --reload
+cd frontend && npm ci && npm run dev
+cd dashboard && pip install -r requirements.txt && streamlit run app.py        # optional
+```
+
+The page is then on `http://localhost:3000`, the API documentation on `http://localhost:8000/docs`, and the second dashboard on `http://localhost:8501`.
+
+The backend loads one set of data at a time, the sample film data by default. For the question about Apple, set `ACTIVE_DATASET=corporateAAPL` before starting it.
+
+## Where to look
+
+- `frontend/lib/`: how the event stream becomes a route and a sign, with tests that replay the recorded runs
+- `frontend/lib/evidence.ts`: how the quote, the rows and the figures of an answer are held against what came back
+- `frontend/components/route-map.tsx`: how the route is drawn
+- `backend/eval/`: retrieval scored on questions with known answers (hit@k, recall, nDCG, MRR), with keyword, hybrid and reranked search compared
+
+## The second dashboard
+
+A smaller page on the same backend, in Streamlit. It shows the steps as the agent takes them, each with its query or search and what came back, and then the answer.
+
+## Run the tests
+
+```bash
+cd frontend && npm test
+cd backend && pytest
+cd dashboard && pytest
+```
+
+The two Python parts each have a virtual environment of their own.
