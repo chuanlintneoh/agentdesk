@@ -1,0 +1,92 @@
+{
+ "title": "Movies: find a scene in one screenplay",
+ "prompt": "Find a scene in the 12 Angry Men screenplay where a juror changes their vote, and quote a short line from it.",
+ "answer": "**Scene:** The moment a juror switches from “guilty” to “not guilty.”  \n\n**Quoted line (short):**  \n\n> “I don’t think he’s guilty.”  \n\n*Source:* 12 Angry Men screenplay, retrieved from the **movie_screenplays__fixed_title_cap** collection (text segment where the 7th Juror speaks after reconsidering his vote).",
+ "events": [
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "We need to find a scene in the 12 Angry Men screenplay where a juror changes their vote, and quote a short line from it.\n\nWe need to retrieve the screenplay text. Likely stored in a vector collection (text). So we need to list vector collections, then search.\n\nFirst, list_vector_collections.",
+   "tool_calls": [
+    {
+     "name": "list_vector_collections",
+     "args": {
+      "collection_name": ""
+     },
+     "id": "fc_6fac289f-6c30-431c-b163-8df061d835b3",
+     "type": "tool_call"
+    }
+   ]
+  },
+  {
+   "node_name": "tools",
+   "role": "Tools",
+   "is_parallel": false,
+   "tool_results": [
+    {
+     "name": "list_vector_collections",
+     "content": "Available vector collections: movie_screenplays__fixed_title_cap"
+    }
+   ]
+  },
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "We need to find a scene in the 12 Angry Men screenplay where a juror changes their vote, and quote a short line from it. We have vector collection \"movie_screenplays__fixed_title_cap\". Need to search within that collection for 12 Angry Men screenplay. First list titles containing \"12 Angry Men\".",
+   "tool_calls": [
+    {
+     "name": "list_titles",
+     "args": {
+      "collection_name": "movie_screenplays__fixed_title_cap",
+      "contains": "12 Angry Men"
+     },
+     "id": "fc_64aff11a-54dc-4db9-aecd-bc4f095fe71d",
+     "type": "tool_call"
+    }
+   ]
+  },
+  {
+   "node_name": "tools",
+   "role": "Tools",
+   "is_parallel": false,
+   "tool_results": [
+    {
+     "name": "list_titles",
+     "content": "12 Angry Men"
+    }
+   ]
+  },
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "We need to retrieve text context from the collection for the screenplay. Use retrieve_text_context with semantic query about juror changes vote.",
+   "tool_calls": [
+    {
+     "name": "retrieve_text_context",
+     "args": {
+      "collection_name": "movie_screenplays__fixed_title_cap",
+      "semantic_query": "juror changes vote scene short line"
+     },
+     "id": "fc_651361ce-9be2-410e-a3ba-c893993f5bdf",
+     "type": "tool_call"
+    }
+   ]
+  },
+  {
+   "node_name": "tools",
+   "role": "Tools",
+   "is_parallel": false,
+   "tool_results": [
+    {
+     "name": "retrieve_text_context",
+     "content": "--- Context Block 1 [Source: 12 Angry Men_0118528.txt | Chunk ID: 71 | Distance: 0.62] ---\n12 Angry Men\n\nllot.\nWe agreed on this. .\n\n3RD JUROR\nSecret? What d'ya mean, secret?\nThere are no secrets in a jury room.\nI know who it was.\n\n(he. crosses to the 5th Juror)\nBrother, you're really something!\nYou come in here and you vote guilty\nlike everybody else, and then this\ngolden-voiced preacher over here\nstarts to tear your heart out with\nstories about a poor little kid who\njust couldn't help becoming a\nmurderer. So you change your vote.\nIf that isn't the most sickening...\nWhy don'tcha drop a quarter in his\n\n. collection box?\n\n5TH JUROR\nNow wait a minute.\n\n(the 3rd juror turns away)\nYou can’t talk to me like that!\n\nThe 3rd Juror turns to face him. The 4th Juror slips in between\n\nthem and takes\n\nthe 5th Juror by the arm.\n\n5TH JUROR\nNo.\n(he shakes off the 4th Juror).\nWhere does he get the right to shout\nat me?\n\n4TH JUROR\nAll right. Let'\n\n--- Context Block 2 [Source: 12 Angry Men_0118528.txt | Chunk ID: 172 | Distance: 0.64] ---\n12 Angry Men\n\ndon’t have to...\n\n11TH JUROR\nYou do have to. Say it. Why?\n\n7TH JUROR\n(in a low voice)\n\nI -- don’t think he’s guilty.\n\nThe 11th Juror looks disgustedly at the 7th Juror then moves to his\nchair. The 7th Juror stands defeated.\n\n8TH JUROR\n\nMr. Foreman, I want another vote.\nFOREMAN\n\nOkay, there’s another vote called\n\nfor.\n(the Jurors cross to their chairs\nand sit)\n\nI guess the quickest way is a show of\n\n- : hands. Anybody object?\n\n(there is no answer)\n\nAll those voting not guilty raise\n\nyour hands.\n\n \n\fFIRST DRAFT - 2/14/96 98\n\nThe 2nd, 5th, 6th, 7th, Sth 9th and Lith Jurors raise their hands\nimmediately.\n\nFOREMAN (CONT)\nOne. Two. Three. Four. Five.\n\nSix. Seven.\n\nThe 12th Juror’s face is a mask of indecision, then he suddenly\nraises his hand.\n\nFOREMAN (CONT)\neight.\n\nHe stops counting\n\n--- Context Block 3 [Source: 12 Angry Men_0118528.txt | Chunk ID: 114 | Distance: 0.63] ---\n12 Angry Men\n\n\nI vote not guilty.\n7TH JUROR\nOh, brother!\n\n3RD JUROR\n\nOh, now listen! What are you talking\nabout? I mean, we're all going crazy\nin here or something! This kid is\nguilty. Why don'tcha pay attention\nto the facts.\n\n(to 4th Juror)\nListen, tell him, will ya? This is\ngetting to be a goddamn joke!\n\nFOREMAN\nThe vote is eight to four, favor of\nguilty.\n\n3RD JUROR\n\nI mean, everybody's heart is starting\nto bleed for this punk little kid\nlike the President just declared it\n\"Love Your Underprivileged Brother\nWeek\", or something.\n\n(to 11th Juror)\nListen, I'd like you to tell me why\nyou changed your vote. Come one,\ngive me reasons.\n\n11TH JUROR\nI don't have to defend my decision to\nyou. I have a reasonable doubt in my\nmind.\n\n3RD JUROR\n\nWhat reasonable doubt? That's\nnothing but words.\n\n(he pulls out the switch-knife\n\nfrom the table and holds it ‘up)\nHere,\n"
+    }
+   ]
+  },
+  {
+   "node_name": "agent",
+   "role": "AI",
+   "content": "**Scene:** The moment a juror switches from “guilty” to “not guilty.”  \n\n**Quoted line (short):**  \n\n> “I don’t think he’s guilty.”  \n\n*Source:* 12 Angry Men screenplay, retrieved from the **movie_screenplays__fixed_title_cap** collection (text segment where the 7th Juror speaks after reconsidering his vote)."
+  }
+ ]
+}
