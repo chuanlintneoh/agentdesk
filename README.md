@@ -63,38 +63,82 @@ A search that finds nothing is an open circle, and one that was never sent is a 
 
 The app needs a [Groq](https://console.groq.com) key, the packages of the backend and two sets of data.
 
-1. In the project root, copy `.env.example` to `.env` and fill in both values. The email address is sent to the SEC, which asks for one when a report is downloaded.
-2. Install the packages, in `backend/` and in a virtual environment. The last two are only for the setup:
+1. Set up once:
+   1. In the project root, copy `.env.example` to `.env` and fill in both values. The email address is sent to the SEC, which asks for one when a report is downloaded.
+      ```bash
+      cp .env.example .env
+      ```
+   2. Install the packages, in `backend/` and in a virtual environment. The last two are only for the setup:
+      ```bash
+      pip install -r requirements.txt yfinance sec-edgar-downloader
+      ```
+   3. Download the [movie scripts corpus](https://www.kaggle.com/datasets/gufukuro/movie-scripts-corpus) from Kaggle and unpack it to `backend/.tmp/movies/movie-scripts-corpus`.
+   4. Build the databases, also in `backend/`. The first command sets up Apple's accounts, its annual report and the film tables, the second the screenplays of 50 films:
+      ```bash
+      python scripts/db_setup.py
+      python -c "from scripts.db_vector import setup_movie_vectordb; setup_movie_vectordb()"
+      ```
+2. Start the app, with one of these:
+   - Option A: Docker Compose. Start Docker (Docker Desktop on Windows), then run one of these in the project root:
+     - Backend only
+       ```bash
+       docker compose up --build
+       ```
+     - Backend and Next.js page
+       ```bash
+       docker compose --profile nextjs up --build
+       ```
+     - Backend and Streamlit dashboard
+       ```bash
+       docker compose --profile streamlit up --build
+       ```
+     - Backend, Next.js page and Streamlit dashboard
+       ```bash
+       docker compose --profile all up --build
+       ```
 
-   ```bash
-   pip install -r requirements.txt yfinance sec-edgar-downloader
-   ```
+     Add `-d` to run it in the background. The first start of a new backend container can take several minutes, for example when Hugging Face limits the model checks (error 429). If Compose gives up with "backend is unhealthy", wait until the backend is healthy (see step 4) and run the command again.
+   - Option B: without Docker, each service in its own terminal:
+     1. Start the backend (in `backend/`):
+        ```bash
+        uvicorn main:app --port 8000 --reload
+        ```
+     2. Start a page, or both:
+        - Next.js page (in `frontend/`)
+          ```bash
+          npm ci
+          npm run dev
+          ```
+        - Streamlit dashboard (in `dashboard/`, in its own virtual environment)
+          ```bash
+          pip install -r requirements.txt
+          streamlit run app.py
+          ```
+3. Open it:
+   - Next.js page: <http://localhost:3000>
+   - Streamlit dashboard: <http://localhost:8501>
+   - API documentation: <http://localhost:8000/docs>
+4. With Docker, check and stop it from the project root:
+   - What is running
+     ```bash
+     docker compose --profile all ps
+     ```
+   - Follow the backend's log (Ctrl+C stops following)
+     ```bash
+     docker compose logs -f backend
+     ```
+   - Stop, keeping the containers
+     ```bash
+     docker compose --profile all stop
+     ```
+   - Stop and remove the containers (`backend/data` stays)
+     ```bash
+     docker compose --profile all down
+     ```
 
-3. Download the [movie scripts corpus](https://www.kaggle.com/datasets/gufukuro/movie-scripts-corpus) from Kaggle and unpack it to `backend/.tmp/movies/movie-scripts-corpus`.
-4. Build the databases, also in `backend/`. The first command sets up Apple's accounts, its annual report and the film tables, the second the screenplays of 50 films:
+   Containers that you did not stop come back when Docker starts again.
 
-   ```bash
-   python scripts/db_setup.py
-   python -c "from scripts.db_vector import setup_movie_vectordb; setup_movie_vectordb()"
-   ```
-
-Then start it with Docker, from the project root. `nextjs` starts the backend and the page. The other profiles are `streamlit`, for the second dashboard, and `all`:
-
-```bash
-docker compose --profile nextjs up --build
-```
-
-Or without Docker, each in its own terminal:
-
-```bash
-cd backend && uvicorn main:app --port 8000 --reload
-cd frontend && npm ci && npm run dev
-cd dashboard && pip install -r requirements.txt && streamlit run app.py        # optional
-```
-
-The page is then on `http://localhost:3000`, the API documentation on `http://localhost:8000/docs`, and the second dashboard on `http://localhost:8501`.
-
-The backend loads one set of data at a time, the sample film data by default. For the question about Apple, set `ACTIVE_DATASET=corporateAAPL` before starting it.
+The backend loads one set of data at a time, the sample film data by default. For the question about Apple, set the environment variable `ACTIVE_DATASET=corporateAAPL` before starting it without Docker. `docker-compose.yaml` does not pass this variable to the backend, so with Docker it loads the film data.
 
 ## Where to look
 
